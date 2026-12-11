@@ -4810,7 +4810,19 @@ H.AU = (function () {
   const V3 = THREE.Vector3;
   const cap = (r, l, mat) => new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 4, 10), mat);
   const faceTex = {};
-  H.faceTexture = id => { if (faceTex[id]) return faceTex[id]; const t = new THREE.TextureLoader().load(H.FACES[id] || ''); t.colorSpace = THREE.SRGBColorSpace; faceTex[id] = t; return t; };
+  /* Visage = la photo détourée. Avant, la sphère du crâne passait À TRAVERS la photo (8 cm devant) : en ligne on voyait une boule couleur peau
+     avec des bouts de cheveux autour. Maintenant : la photo est sur un pivot centré sur le crâne, posée devant lui et tournée vers celui qui regarde ;
+     chaque photo est mesurée (zone non transparente) pour avoir la même taille de tête pour tous, centrée, le menton posé sur le cou. */
+  const faceBox = {}, faceWait = {};
+  function measureFace(img) { const n = 128, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'); x.drawImage(img, 0, 0, n, n); const d = x.getImageData(0, 0, n, n).data;
+    let x0 = n, y0 = n, x1 = -1, y1 = -1; for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) if (d[(y * n + i) * 4 + 3] > 90) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return { cx: 0.5, h: 0.98, bot: 0.99 };
+    return { cx: (x0 + x1 + 1) / 2 / n, h: (y1 - y0 + 1) / n, bot: (y1 + 1) / n }; }
+  /* tête : 40 cm du menton au haut des cheveux (un peu plus grosse que nature, comme les stickers de Fighter Khey, mais plus la grosse tête de 54 cm) */
+  const HEAD_H = 0.42, PIV_Y = 0.1, CHIN = -0.135, FACE_Z = 0.17;
+  function fitFace(m, f) { const S = Math.min(0.6, HEAD_H / Math.max(0.3, f.h)), g = new THREE.PlaneGeometry(S, S); g.translate(-(f.cx - 0.5) * S, (f.bot - 0.5) * S + (CHIN - PIV_Y), 0); m.geometry.dispose(); m.geometry = g; }
+  H.faceTexture = id => { if (faceTex[id]) return faceTex[id]; const t = new THREE.TextureLoader().load(H.FACES[id] || '', tx => { try { const f = faceBox[id] = measureFace(tx.image); (faceWait[id] || []).forEach(m => fitFace(m, f)); faceWait[id] = []; } catch (e) { } });
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; faceTex[id] = t; return t; };
 
   // ---------- un pote ----------
   H.makeBody = function (ch, opts) {
@@ -4839,8 +4851,10 @@ H.AU = (function () {
     const neck = cap(0.05, 0.06, mSkin); neck.position.y = 0.62 * s; torso.add(neck);
     const head = new THREE.Group(); head.position.y = 0.8 * s; torso.add(head); P.head = head;
     const hm = new THREE.MeshLambertMaterial({ map: H.faceTexture(ch.id), transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: H.faceTexture(ch.id), emissiveIntensity: 0.16 });
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.54), hm); face.position.y = 0.08; head.add(face); P.face = face;
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), mat(c.skin)); skull.scale.set(1, 1.15, 0.95); skull.position.set(0, 0.07, -0.08); head.add(skull); P.skull = skull;
+    const piv = new THREE.Group(); piv.position.y = PIV_Y; head.add(piv); P.facePiv = piv;
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), hm); face.position.z = FACE_Z; piv.add(face); P.face = face; if (faceBox[ch.id]) fitFace(face, faceBox[ch.id]); else { fitFace(face, { cx: 0.5, h: 0.98, bot: 0.99 }); (faceWait[ch.id] = faceWait[ch.id] || []).push(face); }
+    /* le crâne : derrière la photo (volume, ombre portée, tête du mannequin), plus petit que la silhouette de la photo pour ne jamais dépasser */
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.135, 12, 10), mat(c.skin)); skull.scale.set(1, 1.18, 1); skull.position.set(0, PIV_Y, 0); head.add(skull); P.skull = skull;
     // bras
     const arm = side => {
       const sh = new THREE.Group(); sh.position.set(side * (tw / 2 + 0.05), 0.54 * s, 0); torso.add(sh);
@@ -4888,7 +4902,8 @@ H.AU = (function () {
       if (st.palm) { P.armL.sh.rotation.x = -1.6; P.armL.el.rotation.x = -0.6; }
     }
     // la tête regarde la caméra (comme dans Fighter Khey), un peu retenue
-    if (cam) { const hp = new V3(); P.head.getWorldPosition(hp); const a = Math.atan2(cam.position.x - hp.x, cam.position.z - hp.z), ry = root.rotation.y + P.torso.rotation.y; P.face.rotation.y = H.angDiff(ry, a) * 0.92; P.face.rotation.x = -P.torso.rotation.x - P.hips.rotation.x * 0.5; }
+    /* la photo regarde celui qui regarde : le pivot pointe vers la caméra, son « haut » suit la tête (debout : vertical ; à terre : le long du corps) */
+    if (cam && P.facePiv) { const pv = P.facePiv; P.head.updateWorldMatrix(true, false); pv.up.set(0, 1, 0).transformDirection(P.head.matrixWorld); pv.lookAt(cam.position); }
   };
 
   // ---------- le Gratteur ----------
@@ -6137,11 +6152,11 @@ H.NET = (function () {
       case 'grab': { const p = pl(d.who); if (!p) return; if (p.local) { if (me.hid) H.leaveHideSafe(true); if (d.palm && me.char.id === 'zoul') H.hud.qte('PAUME !', 1.0, () => H.doAct('palm', { who: me.id })); }
         const M = G.mon; if (!M.ai || G.host) { M.mode = 'grab'; M.grabT = 1.6; } break; }
       case 'palm': { if (G.pending) G.pending.cancel = true; stunMon(4); if (H.powerFx) H.powerFx({ k: 'palm', who: d.who }); const p = pl(d.who); H.subtitle((p ? p.name : '') + ' lève la paume. ' + H.monN(true) + ' se fige.', 3); if (p && p.local) { me.cd = me.char.talent.cd; H.AU.whoosh(); } break; }
-      case 'down': { const p = pl(d.who); if (!p || p.down) return; p.down = true;
+      case 'down': { const p = pl(d.who); if (!p || p.down) return; p.down = true; p.downAt = G.t; /* pour la flèche « relève-le » : le temps qui reste (45 s) */
         if (p.local) { if (me.hid) H.leaveHideSafe(true); me.down = true; me.bleed = 45; G.jump = G.jumpD = 1.6; G.jsVar = (Math.random() * 4) | 0; if (H.monKind !== 'mannequin') H.AU.jumpscare(); H.hud.flashRed(1); H.vibe([300, 80, 300]); me.fl = false; me.hand.slice().forEach(i => H.dropItem(i));
           if (me.revives > 0) { me.revives--; setTimeout(() => { if (G.on && me.down && !me.dead) { H.doAct('up', { who: me.id, self: 1 }); H.subtitle('Le E se plante une seringue dans la cuisse et se relève.', 3); } }, 5000); }
           else if (G.mode === 'solo') setTimeout(() => { if (G.on) H.doAct('dead', { who: me.id }); }, 1600); else H.subtitle('À terre. Un pote peut te relever (45 s).', 4); }
-        else H.subtitle(p.name + ' s\'est fait attraper !', 3);
+        else H.subtitle(p.name + (G.amMonster || me.down || me.dead ? ' s\'est fait attraper !' : ' est à terre : suis la flèche, relève-le.'), 3);
         H.checkEnd(); break; }
       case 'up': { const p = pl(d.who); if (!p) return; p.down = false; if (p.local) { me.down = false; me.stam = me.sp.stam; me.fl = me.batt > 0; H.subtitle('Debout. Bouge.', 2); } break; }
       case 'dead': { const p = pl(d.who); if (!p) return; p.dead = true; p.down = false; if (p.local) { me.dead = true; me.down = false; } H.checkEnd(); break; }
@@ -6911,11 +6926,38 @@ H.NET = (function () {
       x.restore(); }
     // Pif de Jean : flèche vers le monstre
     if (G.pifT > 0 && M.mode !== 'dormant') { const a = Math.atan2(M.x - me.x, M.z - me.z) - (me.yaw + Math.PI), d = Math.hypot(M.x - me.x, M.z - me.z), cx = c.width / 2, cy = c.height / 2 + 40; x.save(); x.translate(cx, cy); x.rotate(-a); x.fillStyle = 'rgba(214,72,40,0.85)'; x.beginPath(); x.moveTo(0, -70); x.lineTo(14, -46); x.lineTo(-14, -46); x.fill(); x.restore(); x.fillStyle = '#e9e4d8'; x.font = '600 13px "IBM Plex Mono", monospace'; x.textAlign = 'center'; x.fillText(Math.round(d) + ' m', cx, cy + 10); }
+    // pote à terre : sa tête dans une pastille, un anneau qui se vide (45 s), la distance ; au-dessus de lui s'il est à l'écran, sinon au bord de l'écran avec une flèche
+    if (!G.amMonster && !me.dead && !me.down) for (const id in G.players) { const q = G.players[id]; if (q.local || !q.down || q.dead || q.gone || q.esc || q.role === 'monster') continue; downMark(x, c, cam, q); }
     // caméras du streamer
     for (const k of G.cams) if (k.live) { const p = proj(M.x, 2, M.z); if (p.front) { x.strokeStyle = '#ff2a1a'; x.lineWidth = 2; x.strokeRect(p.x - 18, p.y - 30, 36, 60); x.fillStyle = '#ff2a1a'; x.font = '600 11px "IBM Plex Mono", monospace'; x.fillText('● CAM', p.x, p.y - 36); } }
     // joueur-monstre : il voit les bruits et, après son hurlement, tout le monde
     if (G.amMonster) { for (const pg of G.pings || []) { pg.t -= 1 / 60; const p = proj(pg.x, 0.2, pg.z); if (p.front && pg.t > 0) { x.strokeStyle = `rgba(255,80,60,${pg.t})`; x.lineWidth = 2; x.beginPath(); x.arc(p.x, p.y, 10 + (1 - pg.t) * 30, 0, 7); x.stroke(); } } G.pings = (G.pings || []).filter(p => p.t > 0);
       if (G.reveal > 0) for (const id in G.players) { const q = G.players[id]; if (q.role === 'monster' || q.dead || q.esc) continue; const p = proj(q.x, 1.2, q.z); if (p.front) { x.fillStyle = 'rgba(255,60,40,0.9)'; x.beginPath(); x.arc(p.x, p.y, 7, 0, 7); x.fill(); } } }
+  }
+  const faceImg = {}, dV = new THREE.Vector3();
+  function downMark(x, c, cam, q) {
+    const W = c.width, Hh = c.height, me = G.me, d = Math.hypot(q.x - me.x, q.z - me.z), left = Math.max(0, 45 - (G.t - (q.downAt != null ? q.downAt : G.t))), k = left / 45;
+    dV.set(q.x, 0.55, q.z).applyMatrix4(cam.matrixWorldInverse); const behind = dV.z > -0.2;
+    let sx, sy, on = false; if (!behind) { const pr = dV.clone().applyMatrix4(cam.projectionMatrix); sx = (pr.x + 1) / 2 * W; sy = (1 - pr.y) / 2 * Hh; on = sx > 40 && sx < W - 40 && sy > 70 && sy < Hh - 40; }
+    const img = faceImg[q.char.id] || (faceImg[q.char.id] = Object.assign(new Image(), { src: H.FACES[q.char.id] || '' })), urg = left < 12, pulse = urg ? 0.5 + 0.5 * Math.sin(G.t * 9) : 0, R = on ? 19 : 22;
+    let px, py, ang = 0;
+    if (on) { px = sx; py = sy - 62 - Math.abs(Math.sin(G.t * 3.2)) * 7; }
+    else { let ax = dV.x, ay = -dV.y; if (behind) { ax = (ax < 0 ? -1 : 1); ay = 0.25; } /* derrière soi : sur le côté où il faut se retourner, pas en bas sur les boutons */ const n = Math.hypot(ax, ay) || 1; ax /= n; ay /= n; ang = Math.atan2(ay, ax);
+      const cx = W / 2, cy = Hh * 0.37, rx = W / 2 - 70, ry = Hh * 0.16, t = 1 / Math.sqrt((ax * ax) / (rx * rx) + (ay * ay) / (ry * ry)); px = cx + ax * t; py = cy + ay * t; }
+    x.save();
+    if (on) { /* fil jusqu'au corps */ x.strokeStyle = 'rgba(233,228,216,.55)'; x.lineWidth = 1.5; x.setLineDash([3, 4]); x.beginPath(); x.moveTo(px, py + R + 6); x.lineTo(sx, sy - 6); x.stroke(); x.setLineDash([]);
+      x.fillStyle = '#e8552c'; x.beginPath(); x.moveTo(px - 8, py + R + 4); x.lineTo(px + 8, py + R + 4); x.lineTo(px, py + R + 15); x.closePath(); x.fill(); }
+    else { /* flèche vers lui */ x.save(); x.translate(px, py); x.rotate(ang); x.fillStyle = '#e8552c'; x.strokeStyle = '#140f0c'; x.lineWidth = 2; x.beginPath(); x.moveTo(R + 20, 0); x.lineTo(R + 4, -11); x.lineTo(R + 4, 11); x.closePath(); x.stroke(); x.fill(); x.restore(); }
+    /* pastille : la tête du pote, fond sombre */
+    x.fillStyle = '#140f0c'; x.beginPath(); x.arc(px, py, R + 5, 0, 7); x.fill();
+    if (img.complete && img.naturalWidth) { x.save(); x.beginPath(); x.arc(px, py, R, 0, 7); x.clip(); x.drawImage(img, px - R * 1.08, py - R * 1.12, R * 2.16, R * 2.16); x.restore(); }
+    /* l'anneau qui se vide : le temps qu'il lui reste */
+    x.lineWidth = 4; x.strokeStyle = 'rgba(233,228,216,.16)'; x.beginPath(); x.arc(px, py, R + 3, 0, 7); x.stroke();
+    x.strokeStyle = urg ? `rgb(${230 + pulse * 25 | 0},${50 + pulse * 40 | 0},34)` : '#e8a23a'; x.beginPath(); x.arc(px, py, R + 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); x.stroke();
+    /* distance et secondes */
+    const tx = px, ty = py - R - 14, txt = (d < 2 ? 'ici' : Math.round(d) + ' m') + ' · ' + Math.ceil(left) + ' s';
+    x.font = '700 12px "IBM Plex Mono", monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 3; x.strokeStyle = 'rgba(10,8,6,.85)'; x.strokeText(txt, tx, ty); x.fillStyle = urg ? '#ff8a6a' : '#e9e4d8'; x.fillText(txt, tx, ty);
+    x.restore();
   }
   hud.ping = (x, z, loud) => { G.pings = G.pings || []; G.pings.push({ x, z, t: Math.min(1, loud / 20) }); };
   hud.hide = function (kind) { const m = $('#hidemask'); if (!m) return; m.className = kind ? 'on ' + kind : ''; };
