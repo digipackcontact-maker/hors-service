@@ -205,6 +205,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 const $ = s => document.querySelector(s);
+/* écrire dans la page seulement si la valeur change : sinon le téléphone refait la mise en page de l'interface à chaque image (chauffe pour rien) */
+H.txt = (el, s) => { if (el && el.textContent !== s) el.textContent = s; };
+H.sty = (el, k, v) => { if (!el) return; const c = el.__sty || (el.__sty = {}); if (c[k] === v) return; c[k] = v; if (k[0] === '-') el.style.setProperty(k, v); else el.style[k] = v; };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 H.clamp = clamp; H.lerp = lerp; H.sst = sst; H.angDiff = angDiff;
 
@@ -1476,7 +1479,12 @@ H.AU = (function () {
     C.fog_vertex = C.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z; vFogWY = dot( hfRow, vec4( mvPosition.xyz, 1.0 ) );');
     C.fog_pars_fragment = C.fog_pars_fragment.replace('varying float vFogDepth;', 'varying float vFogDepth; varying float vFogWY; uniform vec4 hfP; uniform vec3 hfC;');
     C.fog_fragment = '#ifdef USE_FOG\n\tfloat hfm = hfP.x * exp( - max( vFogWY - hfP.y, 0.0 ) * hfP.z ) * ( 1.0 - exp( - vFogDepth * hfP.w ) );\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, hfC, clamp( hfm, 0.0, 0.8 ) );\n#endif\n' + C.fog_fragment;
-    for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.fogDensity) { u.hfRow = { value: HF.row }; u.hfP = { value: HF.p }; u.hfC = { value: HF.c }; } } }
+    for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.fogDensity) { u.hfRow = { value: HF.row }; u.hfP = { value: HF.p }; u.hfC = { value: HF.c }; } }
+    /* lumières : chaque pixel calculait l'éclairage complet de TOUTES les lampes du lieu, même celles qui ne l'atteignent pas (trop loin : leur couleur vaut exactement 0).
+       On saute ce calcul quand la lampe n'atteint pas le pixel : le résultat est identique (on ajoutait zéro), la puce travaille beaucoup moins. */
+    if (!/nolightskip/.test(location.search)) { const re = /(\n\t\t)RE_Direct\( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight \);(\n\t\})/g, src = C.lights_fragment_begin;
+      const k = src.indexOf('pointLight = pointLights[ i ];'), out = src.slice(0, k) + src.slice(k).replace(re, (m, a, b) => a + 'if ( directLight.visible ) RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );' + b);
+      H.lightSkip = (out.match(/if \( directLight\.visible \) RE_Direct/g) || []).length; C.lights_fragment_begin = out; } }
   // réglages de la brume selon le lieu : [quantité, hauteur du sol, décroissance, distance] et sa teinte (le brouillard éclairci)
   FX.setMist = function (def, fogCol) { const m = def.mist || (def.indoor ? [0.12, 0.0, 1.6, 0.03] : [0.5, 0.0, 0.8, 0.05]); HF.p.x = m[0]; HF.p.y = m[1]; HF.p.z = m[2]; HF.p.w = m[3];
     const k = def.indoor ? 1.6 : 2.6; HF.base = [fogCol.r * k + 0.004, fogCol.g * k + 0.005, fogCol.b * k + 0.007]; };
@@ -1618,7 +1626,7 @@ H.AU = (function () {
         float c = smoothstep(0.42-uCloud*0.22, 0.86, fbm(vec3(cuv, uT*0.015)));
         float m = max(dot(d, uMoon), 0.), glow = pow(m, 80.)*0.9 + pow(m, 8.)*0.14;
         col += vec3(0.6,0.68,0.82)*glow*(1.-c*0.6) + st*(1.-c)*smoothstep(0.04,0.3,y)*0.85;
-        vec3 cc = mix(vec3(0.018,0.022,0.03), vec3(0.11,0.12,0.15), pow(m, 3.)) + uFlash*vec3(0.6,0.65,0.8)*(0.4+fbm(vec3(cuv*2.,1.)));
+        vec3 cc = mix(vec3(0.018,0.022,0.03), vec3(0.11,0.12,0.15), pow(m, 3.)); if (uFlash > 0.) cc += uFlash*vec3(0.6,0.65,0.8)*(0.4+fbm(vec3(cuv*2.,1.)));
         col = mix(col, cc, c*smoothstep(-0.05,0.18,d.y)) + uFlash*vec3(0.2,0.22,0.3)*(1.-c);
         col = mix(col, uHor, smoothstep(0.06,-0.08,d.y));
         gl_FragColor = vec4(col, 1.);
@@ -1750,7 +1758,7 @@ H.AU = (function () {
       return { pts, seg, arc };
     }
     // ---------- ciel, lune ----------
-    { const sk = new THREE.Mesh(new THREE.SphereGeometry(400, 40, 20), H.FX.skyMat(def)); sk.renderOrder = -1; sk.frustumCulled = false; root.add(sk); W.sky = sk;
+    { const sk = new THREE.Mesh(new THREE.SphereGeometry(400, 40, 20), H.FX.skyMat(def)); sk.renderOrder = 1e6; /* après le décor opaque : il est au fond (profondeur maximale), les pixels déjà couverts ne sont plus calculés */ sk.frustumCulled = false; root.add(sk); W.sky = sk;
       const mp = new V3().fromArray(def.moon || [-160, 140, -260]).normalize().multiplyScalar(360);
       const disc = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.halo, color: 0xeef2f8, fog: false, depthWrite: false })); disc.scale.set(10, 10, 1); disc.position.copy(mp); sk.add(disc); }
     // pins en silhouette sur une couronne (ellipse rx, rz), à une hauteur donnée
@@ -5419,7 +5427,9 @@ H.NET = (function () {
     o.id = N.me; o.s = ++N.seq; if (H.G && H.G.on && H.G.mode !== 'solo' && o.g == null) o.g = H.G.seed; /* la manche : un message d'une partie précédente ne se mélange jamais à la nouvelle */ const s = JSON.stringify(o);
     for (const id in N.p2p) { const P = N.p2p[id]; if (P.open && P.dc && P.dc.readyState === 'open') try { P.dc.send(s); } catch (e) { } }
     const direct = Object.values(N.p2p).filter(P => P.open).length, others = Object.keys(N.mem).filter(k => k !== N.me).length;
-    if (!(o.fast && direct >= others && others > 0)) for (const m of N.ls) if (m.ok) m.pub(N.topic, s);
+    /* positions (10 fois par seconde) : deux relais suffisent (ils arrivent par les deux) ; les décisions de la partie passent toujours par tous.
+       Moins d'envois = la radio du téléphone travaille moins (batterie, chaleur). */
+    if (!(o.fast && direct >= others && others > 0)) { let n = 0; for (const m of N.ls) if (m.ok) { m.pub(N.topic, s); if (o.fast && ++n >= 2) break; } }
   };
   function recv(s, via) {
     let o; try { o = JSON.parse(s); } catch (e) { return; }
@@ -5490,7 +5500,14 @@ H.NET = (function () {
     try { H.FX.init(R, scene, cam); H.FX.ready = true; H.FX.active = (H.SET.q === 'auto' ? 'equilibre' : H.SET.q) !== 'fluide'; } catch (e) { console.warn('FX', e); H.FX.active = false; }
     clock = new THREE.Clock();
     addEventListener('resize', () => { R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
-    R.setAnimationLoop(frame);
+    /* Cadence : beaucoup de téléphones ont un écran à 120 Hz ; le navigateur demande alors 120 images par seconde et la puce tourne à fond.
+       On mesure la fréquence de l'écran en continu et on dessine une image sur deux au-delà de 100 Hz (= 60 images/s, comme sur un écran normal).
+       Derrière les menus (caméra qui tourne très lentement), 30 images/s suffisent : l'image ne change presque pas d'une image à l'autre. */
+    { let last = -1, k = 0, skip = 1; const dts = []; G.fps = { skip: 1, hz: 60 };
+      R.setAnimationLoop(ts => { if (last >= 0) { const d = ts - last; if (d > 2 && d < 60) { dts.push(d); if (dts.length > 40) dts.shift(); }
+          if (dts.length >= 20 && (k === 0)) { const s = dts.slice().sort((a, b) => a - b), med = s[s.length >> 1], hz = 1000 / med; skip = hz > 100 ? Math.max(1, Math.round(hz / 60)) : 1; G.fps.hz = Math.round(hz); } }
+        last = ts; const want = !G.on && G.menu ? Math.max(1, Math.round(G.fps.hz / 30)) : skip; G.fps.skip = want;
+        if (++k < want) return; k = 0; frame(); }); }
     H.menuScene(true);
   };
 
@@ -5561,12 +5578,14 @@ H.NET = (function () {
   addEventListener('mousemove', e => { if (document.pointerLockElement && G.on) { IN.lookX += e.movementX * 0.0022; IN.lookY += e.movementY * 0.0022; } });
 
   // ---------- boucle ----------
+  /* la carte d'ombre de la lampe n'est recalculée que si la lampe éclaire au moment de dessiner : lampe éteinte (menu, cachette, pile vide, joueur-monstre), son ombre ne se voit pas */
+  const shUpd = () => { R.shadowMap.autoUpdate = flash.visible && flash.intensity > 0.001; };
   function frame() {
     const dt = Math.min(0.05, clock.getDelta()); G.t += dt;
-    if (!W) { if (!H.noRender) R.render(scene, cam); return; } // le monde du menu n'est pas encore construit
-    if (G.menu) { const a = G.t * 0.03, mc = W.menuCam; cam.position.set(mc.x + Math.cos(a) * mc.rx, mc.y + Math.sin(G.t * 0.1) * 2, mc.z + Math.sin(a) * mc.rz); cam.lookAt(mc.x, 3, mc.z); W.update(dt, G.t); if (W.deco) W.deco.update(dt, G.t, null, false); monMesh.visible = false; if (!H.noRender) R.render(scene, cam); H.AU.mix(0.15, 1, 0); return; }
+    if (!W) { if (!H.noRender) { shUpd(); R.render(scene, cam); } return; } // le monde du menu n'est pas encore construit
+    if (G.menu) { const a = G.t * 0.03, mc = W.menuCam; cam.position.set(mc.x + Math.cos(a) * mc.rx, mc.y + Math.sin(G.t * 0.1) * 2, mc.z + Math.sin(a) * mc.rz); cam.lookAt(mc.x, 3, mc.z); W.update(dt, G.t); if (W.deco) W.deco.update(dt, G.t, null, false); monMesh.visible = false; if (!H.noRender) { shUpd(); R.render(scene, cam); } H.AU.mix(0.15, 1, 0); return; }
     if (W.cull) W.cull(cam.position); if (G.bounce) G.bounce.intensity = G.on && !G.amMonster ? G.flash.intensity * 0.09 : 0;
-    if (!G.on) { if (!H.noRender) { if (H.FX.active) H.FX.render(dt, G.t); else R.render(scene, cam); } return; }
+    if (!G.on) { if (!H.noRender) { shUpd(); if (H.FX.active) H.FX.render(dt, G.t); else R.render(scene, cam); } return; }
     G.time += dt;
     const me = G.me;
     if (G.amMonster) H.monsterControl(dt); else H.playerControl(dt);
@@ -5591,7 +5610,7 @@ H.NET = (function () {
     H.netTick(dt);
     H.hud.frame(dt);
     if (H.noRender) return; /* tests à plusieurs pages : la logique tourne, l'image ne se dessine pas */
-    if (H.FX.active) H.FX.render(dt, G.t); else R.render(scene, cam);
+    shUpd(); if (H.FX.active) H.FX.render(dt, G.t); else R.render(scene, cam);
     if (H.liveFeed) H.liveFeed(R);
   }
   G.fear = 0;
@@ -6595,9 +6614,9 @@ H.NET = (function () {
     const me = G.me; if (!me) return;
     // adrénaline / mode zinzin : le cœur cogne, les bords de l'écran battent en rouge
     const ad = layer('padre'); if (ad) { const on = G.on && !G.amMonster && me.boost > 0; G.adreO = (G.adreO || 0) + ((on ? 1 : 0) - (G.adreO || 0)) * Math.min(1, dt * 4); const ph = (G.t * 1.6) % 1, beat = ph < 0.12 ? ph / 0.12 : ph < 0.26 ? 1 - (ph - 0.12) / 0.14 * 0.6 : ph < 0.4 ? 0.4 + (ph - 0.26) / 0.14 * 0.45 : 0.85 - (ph - 0.4) / 0.6 * 0.6;
-      ad.style.opacity = (G.adreO * (0.25 + 0.75 * beat)).toFixed(3); }
+      H.sty(ad, 'opacity', G.adreO < 0.001 ? '0' : (G.adreO * (0.25 + 0.75 * beat)).toFixed(3)); }
     // sieste d'Alain : les yeux se ferment à moitié, au rythme d'une respiration lente
-    const sl = layer('psleep'); if (sl) { const on = G.on && !!me.sieste; G.sleepO = (G.sleepO || 0) + ((on ? 1 : 0) - (G.sleepO || 0)) * Math.min(1, dt * 1.2); sl.style.opacity = G.sleepO.toFixed(3); sl.style.transform = 'scaleY(' + (1 + 0.1 * (0.5 + 0.5 * Math.sin(G.t * 1.37))).toFixed(3) + ')'; }
+    const sl = layer('psleep'); if (sl) { const on = G.on && !!me.sieste; G.sleepO = (G.sleepO || 0) + ((on ? 1 : 0) - (G.sleepO || 0)) * Math.min(1, dt * 1.2); H.sty(sl, 'opacity', G.sleepO < 0.001 ? '0' : G.sleepO.toFixed(3)); if (G.sleepO >= 0.001) H.sty(sl, 'transform', 'scaleY(' + (1 + 0.1 * (0.5 + 0.5 * Math.sin(G.t * 1.37))).toFixed(3) + ')'); }
     // troisième œil : la silhouette respire
     if (G.xray) G.xray.opacity = G.xrayT > 0 ? 0.32 + 0.3 * (0.5 + 0.5 * Math.sin(G.t * 5.5)) : 0.55;
     // le monstre qui se fige ou que l'eau bénite brûle : il blanchit, puis reprend sa couleur
@@ -6830,7 +6849,7 @@ H.NET = (function () {
     t.innerHTML = '<p><b>Courir</b>Pousse le joystick jusqu\'au cercle jaune.</p><p><b>Regarder</b>Glisse ton doigt sur la droite de l\'écran.</p><p><b>Agir</b>Le bouton s\'allume près des objets et des cachettes.</p>';
     setTimeout(() => t.classList.add('on'), 2500); setTimeout(() => t.classList.remove('on'), 11500); };
   hud.start = function () {
-    const me = G.me, t = me.char.talent, mon = G.amMonster; $('#gl').className = '';
+    const me = G.me, t = me.char.talent, mon = G.amMonster; $('#gl').className = ''; G.teamKey = null; G.teamT = 0; mkUsed = true;
     $('#hud').innerHTML = `
       <div id="fear"></div><div id="nvov"></div><div id="hidemask"></div><div id="flashw"></div><div id="flashr"></div>
       <canvas id="mk"></canvas>
@@ -6876,32 +6895,33 @@ H.NET = (function () {
   hud.frame = function (dt) {
     const me = G.me, hudEl = $('#hud'); if (!hudEl.classList.contains('on')) return;
     // sous-titres
-    subT -= dt; if (subT <= 0 && G.subQ.length) { const [t, d] = G.subQ.shift(); $('#sub').textContent = t; $('#sub').classList.add('on'); subT = d; } else if (subT <= 0) $('#sub').classList.remove('on');
+    subT -= dt; if (subT <= 0 && G.subQ.length) { const [t, d] = G.subQ.shift(); $('#sub').textContent = t; $('#sub').classList.add('on'); subT = d; } else if (subT <= 0 && subT > -1) $('#sub').classList.remove('on');
     // bouton d'action
     const b = $('#bAct'), f = G.focus, mf = G.mfocus;
     let lab = '', can = false;
     if (me.hid) { lab = 'Sortir'; can = true; } else if (G.amMonster) { lab = mf ? (mf.kind === 'hide' ? 'Fouiller' : 'Attraper') : ''; can = !!mf; } else if (f) { lab = f.label(); can = true; }
-    b.textContent = lab || 'Agir'; b.classList.toggle('dim', !can);
-    if (H.act.holdT != null && f && f.hold) b.style.setProperty('--p', (H.act.holdT / f.hold * 100) + '%'); else b.style.setProperty('--p', '0%');
-    $('#prompt').textContent = !H.mobile && lab ? '[E] ' + lab : '';
+    H.txt(b, lab || 'Agir'); b.classList.toggle('dim', !can);
+    H.sty(b, '--p', H.act.holdT != null && f && f.hold ? (H.act.holdT / f.hold * 100).toFixed(1) + '%' : '0%');
+    H.txt($('#prompt'), !H.mobile && lab ? '[E] ' + lab : '');
     // talent
     const tb = $('#bTal'), cdMax = G.amMonster ? 35 : me.char.talent.cd, cd = me.cd || 0;
-    tb.classList.toggle('cd', cd > 0); tb.querySelector('circle').style.strokeDashoffset = (100.5 * (cd / cdMax)).toFixed(1); tb.classList.toggle('act', !!G.nv); tb.classList.toggle('lock', !G.amMonster && me.char.id === 'jeremy' && cd <= 0 && !!H.aimTarget(18));
-    if (me.char.id === 'guss' && !G.amMonster) tb.querySelector('span').textContent = G.nv ? 'Infrarouge ' + Math.ceil(me.nvB) + ' s' : 'Infrarouge';
+    tb.classList.toggle('cd', cd > 0); H.sty(tb.querySelector('circle'), 'strokeDashoffset', (100.5 * (cd / cdMax)).toFixed(1)); tb.classList.toggle('act', !!G.nv); tb.classList.toggle('lock', !G.amMonster && me.char.id === 'jeremy' && cd <= 0 && !!H.aimTarget(18));
+    if (me.char.id === 'guss' && !G.amMonster) H.txt(tb.querySelector('span'), G.nv ? 'Infrarouge ' + Math.ceil(me.nvB) + ' s' : 'Infrarouge');
     // lampe, endurance, objets
-    if (!G.amMonster) { $('#batt em').textContent = Math.round(me.batt * 100) + ' %'; $('#batt i b').style.width = Math.round(me.batt * 100) + '%'; $('#batt').classList.toggle('low', me.batt < 0.2); $('#bLamp').classList.toggle('on', !!me.fl);
-      $('#bCr').classList.toggle('on', !!me.cr); const n = me.pocket[me.sel] || 0; $('#bItem').querySelector('em').textContent = n ? ({ bouteille: 'Bouteille', fusee: 'Fusée', piles: 'Piles' }[me.sel] + ' ×' + n) : ''; $('#bItem').classList.toggle('dim', !n);
-      { const np = me.pocket.piles || 0, kinds = ['bouteille', 'fusee', 'piles'].filter(k => me.pocket[k] > 0).length, b = $('#batt'); b.classList.toggle('can', np > 0); b.classList.toggle('want', np > 0 && me.batt < 0.25); b.querySelector('s').textContent = np ? '+' + np : ''; $('#bSw').classList.toggle('show', kinds > 1); } }
-    { const k = (me.stam || 0) / (G.amMonster ? 8 : me.sp.stam); $('#stam b').style.width = (100 * k).toFixed(0) + '%'; $('#stamW').classList.toggle('low', k < 0.25); }
+    if (!G.amMonster) { H.txt($('#batt em'), Math.round(me.batt * 100) + ' %'); H.sty($('#batt i b'), 'width', Math.round(me.batt * 100) + '%'); $('#batt').classList.toggle('low', me.batt < 0.2); $('#bLamp').classList.toggle('on', !!me.fl);
+      $('#bCr').classList.toggle('on', !!me.cr); const n = me.pocket[me.sel] || 0; H.txt($('#bItem').querySelector('em'), n ? ({ bouteille: 'Bouteille', fusee: 'Fusée', piles: 'Piles' }[me.sel] + ' ×' + n) : ''); $('#bItem').classList.toggle('dim', !n);
+      { const np = me.pocket.piles || 0, kinds = ['bouteille', 'fusee', 'piles'].filter(k => me.pocket[k] > 0).length, b = $('#batt'); b.classList.toggle('can', np > 0); b.classList.toggle('want', np > 0 && me.batt < 0.25); H.txt(b.querySelector('s'), np ? '+' + np : ''); $('#bSw').classList.toggle('show', kinds > 1); } }
+    { const k = (me.stam || 0) / (G.amMonster ? 8 : me.sp.stam); H.sty($('#stam b'), 'width', (100 * k).toFixed(0) + '%'); $('#stamW').classList.toggle('low', k < 0.25); }
     // cachette : souffle
     hudEl.classList.toggle('hid', !!me.hid); hudEl.classList.toggle('jump', G.jump > 0 || !!me.down || !!me.dead);
     $('#bBreath').classList.toggle('on', !!me.hid); $('#bBreath').classList.toggle('hold', !!me.holding);
-    const ba = $('#breathA'); ba.classList.toggle('on', (G.breathA || 0) > 0); G.breathA = Math.max(0, (G.breathA || 0) - dt); ba.querySelector('i b').style.width = ((me.breath || 0) * 100) + '%';
+    const ba = $('#breathA'); ba.classList.toggle('on', (G.breathA || 0) > 0); G.breathA = Math.max(0, (G.breathA || 0) - dt); H.sty(ba.querySelector('i b'), 'width', ((me.breath || 0) * 100).toFixed(1) + '%');
     // peur : bords de l'écran qui noircissent, battements de cœur
-    const fear = G.fear || 0; $('#fear').style.opacity = (0.25 + fear * 0.75).toFixed(2);
+    const fear = G.fear || 0; H.sty($('#fear'), 'opacity', (0.25 + fear * 0.75).toFixed(2));
     G.heartT = (G.heartT || 0) - dt; if (fear > 0.35 && G.heartT <= 0 && !G.amMonster) { H.AU.heart(fear); G.heartT = 1.1 - fear * 0.55; }
     // équipe
-    if ((G.teamT = (G.teamT || 0) - dt) <= 0) { G.teamT = 0.5; $('#team').innerHTML = Object.values(G.players).filter(p => p.role !== 'monster').map(p => `<span class="${p.down ? 'down' : p.dead ? 'dead' : p.esc ? 'esc' : ''}"><img alt="" src="${face(p.char.id)}"></span>`).join(''); }
+    if ((G.teamT = (G.teamT || 0) - dt) <= 0) { G.teamT = 0.5; const tl = Object.values(G.players).filter(p => p.role !== 'monster' && !p.gone), key = tl.map(p => p.char.id + (p.down ? 'd' : p.dead ? 'x' : p.esc ? 'e' : '')).join(','); /* reconstruit seulement si l'équipe change (les photos ne sont plus redécodées deux fois par seconde) */
+      if (key !== G.teamKey) { G.teamKey = key; $('#team').innerHTML = tl.map(p => `<span class="${p.down ? 'down' : p.dead ? 'dead' : p.esc ? 'esc' : ''}"><img alt="" src="${face(p.char.id)}"></span>`).join(''); } }
     // objectif + flèche vers l'endroit
     if ((G.objT = (G.objT || 0) - dt) <= 0) { G.objT = 0.4; const o = H.objective(); G.objC = o; const el = $('#obj span'), ob = $('#obj'); if (el && o && el.textContent !== o.t) { el.textContent = o.t; ob.classList.add('open'); G.objOpen = 6; } }
     if (G.objOpen > 0 && (G.objOpen -= dt) <= 0) { const ob = $('#obj'); if (ob) ob.classList.remove('open'); }
@@ -6911,8 +6931,13 @@ H.NET = (function () {
     drawMarkers();
   };
   hud.cards = function (list, done) { const c = $('#cards'); let i = 0; const draw = () => { if (i >= list.length) { c.classList.remove('on'); done && done(); return; } const [t, p] = list[i]; c.innerHTML = `<div class="card"><h3>${esc(t)}</h3><p>${esc(p)}</p><em>Touche pour continuer</em></div>`; }; draw(); c.classList.add('on'); c.onclick = () => { i++; H.AU.click(null, 500); draw(); }; };
+  let mkUsed = true;
   function drawMarkers() {
-    const c = $('#mk'), x = c.getContext('2d'); if (c.width !== innerWidth) { c.width = innerWidth; c.height = innerHeight; } x.clearRect(0, 0, c.width, c.height);
+    const c = $('#mk'); if (!c) return; const me0 = G.me, M0 = G.mon;
+    /* rien à montrer et déjà vide : on ne touche pas au calque (sinon il est renvoyé à l'écran à chaque image pour rien) */
+    const any = G.chineT > 0 || (G.pifT > 0 && M0.mode !== 'dormant') || G.cams.some(k => k.live) || G.amMonster || (!me0.dead && !me0.down && Object.values(G.players).some(q => !q.local && q.down && !q.dead && !q.gone && q.role !== 'monster'));
+    if (!any && !mkUsed && c.width === innerWidth) return;
+    const x = c.getContext('2d'); if (c.width !== innerWidth || c.height !== innerHeight) { c.width = innerWidth; c.height = innerHeight; } else x.clearRect(0, 0, c.width, c.height); mkUsed = any; if (!any) return;
     const cam = G.cam, v = new THREE.Vector3(), proj = (px, py, pz) => { v.set(px, py, pz).project(cam); return { x: (v.x + 1) / 2 * c.width, y: (1 - v.y) / 2 * c.height, front: v.z < 1 }; };
     const me = G.me, M = G.mon;
     // Œil de chineur : les objets utiles
