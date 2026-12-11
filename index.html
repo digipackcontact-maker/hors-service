@@ -5291,7 +5291,7 @@ H.newMonster = function (W, rng) {
         const p = M.tgt; if (!p || p.dead || p.downed || p.escaped || (p.decoy && p.gone)) { M.mode = 'search'; M.timer = 6; M.sc = M.last || { x: M.x, z: M.z }; break; }
         const seen = canSee(p, G.smoke) > 0;
         if (!seen) { M.lostT += dt; if (p.hidden && p.hideSeen) { M.checkH = p.hideObj; M.knows[p.id] = p.hideObj.id; M.mode = 'gohide'; M.goto(p.hideObj.at.x, p.hideObj.at.z); break; }
-          if (M.lostT > 3.5 + M.aggro) { M.mode = 'search'; M.timer = 10 + M.aggro * 3; M.sc = M.last; M.goto(M.last.x, M.last.z); break; } }
+          if (M.lostT > 3.5 + M.aggro) { M.mode = 'search'; M.timer = 10 + M.aggro * 3; M.sc = M.last || { x: M.x, z: M.z }; M.goto(M.sc.x, M.sc.z); break; } }
         // le Cerf brame et gratte le sol avant de charger
         if (M.kind === 'cerf' && pm !== 'chase') M.chg = 0.9;
         if (M.chg > 0) { M.chg -= dt; M.spd = 0; M.yaw += H.angDiff(M.yaw, Math.atan2(p.x - M.x, p.z - M.z)) * Math.min(1, dt * 8); break; }
@@ -5315,7 +5315,7 @@ H.newMonster = function (W, rng) {
         M.timer -= dt;
         if (!M.path || M.pi >= M.path.length) {
           // fouille autour : parfois une cachette proche, plus souvent celles qui ont déjà servi
-          const near = W.hides.filter(h => Math.hypot(h.at.x - M.sc.x, h.at.z - M.sc.z) < 14);
+          if (!M.sc) M.sc = M.last || { x: M.x, z: M.z }; const near = W.hides.filter(h => Math.hypot(h.at.x - M.sc.x, h.at.z - M.sc.z) < 14);
           const pick = near.length ? near.reduce((a, h) => (h.used * 0.6 + rng()) > (a.used * 0.6 + rng()) ? h : a) : null;
           if (pick && rng() < 0.4 + M.aggro * 0.12 + pick.used * 0.08) { M.checkH = pick; M.mode = 'gohide'; M.goto(pick.at.x, pick.at.z); }
           else M.goto(M.sc.x + (rng() - 0.5) * 14, M.sc.z + (rng() - 0.5) * 14);
@@ -5355,7 +5355,9 @@ H.newMonster = function (W, rng) {
    entre téléphones (WebRTC) quand le réseau le permet : le premier arrivé gagne. L'hôte fait tourner le monstre (IA) et la partie. */
 H.NET = (function () {
   const TXE = new TextEncoder(), TXD = new TextDecoder();
-  const BROKERS = [['wss://broker.emqx.io:8084/mqtt'], ['wss://broker.hivemq.com:8884/mqtt'], ['wss://test.mosquitto.org:8081/mqtt'], ['wss://mqtt.eclipseprojects.io:443/mqtt'], ['wss://public.cloud.shiftr.io', { u: 'public', p: 'public' }]];
+  const BROKERS0 = [['wss://broker.emqx.io:8084/mqtt'], ['wss://broker.hivemq.com:8884/mqtt'], ['wss://test.mosquitto.org:8081/mqtt'], ['wss://mqtt.eclipseprojects.io:443/mqtt'], ['wss://public.cloud.shiftr.io', { u: 'public', p: 'public' }]];
+  /* tests : ?mq=ws://127.0.0.1:18830 remplace les serveurs publics par un serveur local (même code réseau) */
+  const mqLocal = (/[?&]mq=([^&]+)/.exec(location.search) || [])[1], BROKERS = mqLocal ? [[decodeURIComponent(mqLocal)]] : BROKERS0;
   const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', TOPIC = 'horsservice/v1/';
   const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }];
   const mqStr = s => { const b = TXE.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
@@ -5384,17 +5386,22 @@ H.NET = (function () {
   // dans Claude : salon temps réel de la plateforme (les serveurs extérieurs y sont bloqués)
   async function tryRoom() { try { if (!(window.claude && window.claude.use)) return null; return await Promise.race([window.claude.use('room'), new Promise(r => setTimeout(() => r(null), 6000))]); } catch (e) { return null; } }
   N.connect = async function () { if (!/[?&]bc=1/.test(location.search) && !N.ls.length) { const r = await tryRoom(); if (r) { N.room = r; N.noP2P = true; N.connected = true; N.ls = [{ ok: true, sub() { }, pub(t, s) { try { (N.sub || r).emit('m', { s }); } catch (e) { } }, close() { } }]; return true; } }
-    if (/[?&]bc=1/.test(location.search)) { const bc = new BroadcastChannel('hs'); const m = { ok: true, sub() { }, pub(t, s) { bc.postMessage(s); }, close() { } }; bc.onmessage = e => recv(e.data, 'mq'); N.ls = [m]; N.connected = true; return Promise.resolve(true); }
+    if (/[?&]bc=1/.test(location.search)) { const bc = new BroadcastChannel('hs'); const m = { ok: true, sub() { }, pub(t, s) { bc.postMessage({ t, s }); }, close() { } }; bc.onmessage = e => { if (e.data && e.data.t === N.topic) recv(e.data.s, 'mq'); }; N.ls = [m]; N.connected = true; return Promise.resolve(true); }
     return new Promise(res => { let left = BROKERS.length, done = false, grace = null; const fin = () => { if (done) return; done = true; clearTimeout(grace); N.connected = N.ls.length > 0; res(N.connected); };
     BROKERS.forEach(b => { const m = new MQ(b[0], b[1]); m.connect(6500).then(() => { N.ls.push(m); m.onmsg = (t, s) => recv(s, 'mq'); if (N.topic) m.sub(N.topic); if (!grace) grace = setTimeout(fin, 1200); }).catch(() => { }).finally(() => { if (--left === 0) fin(); }); });
     setTimeout(fin, 7000); }); };
+  /* un téléphone perd le réseau quelques secondes (tunnel, passage wifi → 4G) : on rouvre les serveurs perdus et on se réabonne au salon */
+  const busy = {}; N.keep = function () { if (!N.code || N.room || /[?&]bc=1/.test(location.search)) return; N.ls = N.ls.filter(m => m.ok);
+    BROKERS.forEach(b => { if (busy[b[0]] || N.ls.some(m => m.url === b[0])) return; busy[b[0]] = 1; const m = new MQ(b[0], b[1]);
+      m.connect(6500).then(() => { if (!N.code) { m.close(); return; } N.ls.push(m); m.onmsg = (t, s2) => recv(s2, 'mq'); m.sub(N.topic); N.connected = true; }).catch(() => { }).finally(() => { busy[b[0]] = 0; }); }); };
+  setInterval(() => { if (N.code) N.keep(); }, 5000);
   N.newCode = () => { let c = ''; for (let i = 0; i < 5; i++) c += ALPHA[(Math.random() * ALPHA.length) | 0]; return c; };
   N.join = function (code, asHost) { N.code = code.toUpperCase(); N.topic = TOPIC + N.code; N.host = !!asHost; for (const m of N.ls) if (m.ok) m.sub(N.topic);
     if (N.room) { try { N.sub = N.room.join ? N.room.join('hs-' + N.code) : N.room; N.sub.on('m', d => recv(typeof d === 'string' ? d : d && d.s ? d.s : d && d.data && d.data.s ? d.data.s : '', 'room')); } catch (e) { } } };
   N.leave = function () { N.send({ t: 'bye' }); for (const id in N.p2p) p2pClose(id); setTimeout(() => { for (const m of N.ls) m.close(); if (N.sub && N.sub.leave) try { N.sub.leave(); } catch (e) { } N.sub = null; if (!N.room) { N.ls = []; N.connected = false; } N.code = null; N.topic = null; N.mem = {}; }, 200); };
   // envoi : liaisons directes ouvertes + serveurs ; « fast » = messages d'état (on n'insiste pas)
   N.send = function (o) {
-    o.id = N.me; o.s = ++N.seq; const s = JSON.stringify(o);
+    o.id = N.me; o.s = ++N.seq; if (H.G && H.G.on && H.G.mode !== 'solo' && o.g == null) o.g = H.G.seed; /* la manche : un message d'une partie précédente ne se mélange jamais à la nouvelle */ const s = JSON.stringify(o);
     for (const id in N.p2p) { const P = N.p2p[id]; if (P.open && P.dc && P.dc.readyState === 'open') try { P.dc.send(s); } catch (e) { } }
     const direct = Object.values(N.p2p).filter(P => P.open).length, others = Object.keys(N.mem).filter(k => k !== N.me).length;
     if (!(o.fast && direct >= others && others > 0)) for (const m of N.ls) if (m.ok) m.pub(N.topic, s);
@@ -5500,6 +5507,8 @@ H.NET = (function () {
     // o : { mode: 'solo'|'ia'|'monstre', seed, members: [{id,name,char,role}], host, myId }
     H.loadMap(o.map || 'carriere', o.seed); G.map = W.map; if (H.FX.setRain) H.FX.setRain(!W.def.indoor && ((o.seed >>> 3) % 100) / 100 < (W.def.rain || 0));
     G.mode = o.mode; G.storyMode = !!o.story; G.st = null; G.seed = o.seed; G.host = !!o.host; G.myId = o.myId; G.on = true; G.over = false; G.t = 0; G.time = 0; G.progress = 0; G.rescue = false;
+    /* en ligne : qui tient la partie (l'hôte), dans quel ordre on le remplace s'il disparaît, les décisions numérotées (prêt avant toute décision) */
+    G.order = o.members.map(m => m.id); G.hostId = o.hostId || (o.host ? o.myId : G.order[0]); G.hostEp = 1; G.evN = 0; G.evIn = 0; G.evLog = {}; G.evBuf = {}; G.gapT = 0; G.behindT = 0; G.syncAsk = 0; G.electT = 0; G.t0 = performance.now();
     G.rng = H.rng(o.seed); G.items.forEach(i => i.mesh && scene.remove(i.mesh)); G.items = [];
     for (const id in G.players) disposePlayer(G.players[id]); G.players = {};
     G.smoke.forEach(s => s.g && scene.remove(s.g)); G.smoke = []; G.decoys.forEach(d => d.body && scene.remove(d.body)); G.decoys = [];
@@ -5539,10 +5548,10 @@ H.NET = (function () {
   // ---------- boucle ----------
   function frame() {
     const dt = Math.min(0.05, clock.getDelta()); G.t += dt;
-    if (!W) { R.render(scene, cam); return; } // le monde du menu n'est pas encore construit
-    if (G.menu) { const a = G.t * 0.03, mc = W.menuCam; cam.position.set(mc.x + Math.cos(a) * mc.rx, mc.y + Math.sin(G.t * 0.1) * 2, mc.z + Math.sin(a) * mc.rz); cam.lookAt(mc.x, 3, mc.z); W.update(dt, G.t); if (W.deco) W.deco.update(dt, G.t, null, false); monMesh.visible = false; R.render(scene, cam); H.AU.mix(0.15, 1, 0); return; }
+    if (!W) { if (!H.noRender) R.render(scene, cam); return; } // le monde du menu n'est pas encore construit
+    if (G.menu) { const a = G.t * 0.03, mc = W.menuCam; cam.position.set(mc.x + Math.cos(a) * mc.rx, mc.y + Math.sin(G.t * 0.1) * 2, mc.z + Math.sin(a) * mc.rz); cam.lookAt(mc.x, 3, mc.z); W.update(dt, G.t); if (W.deco) W.deco.update(dt, G.t, null, false); monMesh.visible = false; if (!H.noRender) R.render(scene, cam); H.AU.mix(0.15, 1, 0); return; }
     if (W.cull) W.cull(cam.position); if (G.bounce) G.bounce.intensity = G.on && !G.amMonster ? G.flash.intensity * 0.09 : 0;
-    if (!G.on) { if (H.FX.active) H.FX.render(dt, G.t); else R.render(scene, cam); return; }
+    if (!G.on) { if (!H.noRender) { if (H.FX.active) H.FX.render(dt, G.t); else R.render(scene, cam); } return; }
     G.time += dt;
     const me = G.me;
     if (G.amMonster) H.monsterControl(dt); else H.playerControl(dt);
@@ -5552,7 +5561,7 @@ H.NET = (function () {
     if (!(G.host && M.ai) && !G.amMonster) { const n = G.monNet; M.x += (n.x - M.x) * Math.min(1, dt * 8); M.z += (n.z - M.z) * Math.min(1, dt * 8); M.yaw += H.angDiff(M.yaw, n.yaw) * Math.min(1, dt * 8); M.mode = n.mode; M.spd = n.spd; M.frz = n.fz || 0; M.aggro = n.ag || 0; }
     drawMonster(dt);
     // autres joueurs
-    for (const id in G.players) { const p = G.players[id]; if (p.local || p.role === 'monster') continue; drawRemote(p, dt); }
+    for (const id in G.players) { const p = G.players[id]; if (p.local || p.role === 'monster') continue; if (p.gone) { if (p.body) p.body.visible = false; if (p.light) p.light.visible = false; continue; } drawRemote(p, dt); }
     H.updateObjectives(dt); if (H.director) H.director.tick(dt); H.updateScares(dt); if (G.st) H.updateStory(dt); H.updateTalents(dt); if (H.updatePowers) H.updatePowers(dt); W.update(dt, G.t); if (W.deco) W.deco.update(dt, G.t, cam, G.me && G.me.fl && !G.amMonster);
     // lumière ambiante selon l'endroit (galerie : noir complet)
     const z = W.zone(cam.position.x, cam.position.z), dark = z ? z.dark : 0, nv = G.nv;
@@ -5566,6 +5575,7 @@ H.NET = (function () {
     H.AU.listener(cam);
     H.netTick(dt);
     H.hud.frame(dt);
+    if (H.noRender) return; /* tests à plusieurs pages : la logique tourne, l'image ne se dessine pas */
     if (H.FX.active) H.FX.render(dt, G.t); else R.render(scene, cam);
     if (H.liveFeed) H.liveFeed(R);
   }
@@ -5612,7 +5622,7 @@ H.NET = (function () {
   // ---------- contexte donné à l'IA (hôte) ----------
   H.monCtx = function () {
     const tg = [];
-    for (const id in G.players) { const p = G.players[id]; if (p.role === 'monster') continue; const fa = W.floodAt || { x: 12, z: -2, r: 22 }, lit = W.flood && W.flood.intensity > 0 && Math.hypot(p.x - fa.x, p.z - fa.z) < fa.r;
+    for (const id in G.players) { const p = G.players[id]; if (p.role === 'monster' || p.gone) continue; const fa = W.floodAt || { x: 12, z: -2, r: 22 }, lit = W.flood && W.flood.intensity > 0 && Math.hypot(p.x - fa.x, p.z - fa.z) < fa.r;
       tg.push({ id, x: p.x, z: p.z, dir: p.yaw + Math.PI, fl: p.local ? p.fl && !G.nv : !!(p.net && p.net.fl), cr: p.cr, run: p.run, lit, hidden: !!p.hid, hideObj: p.hideObj, hideSeen: p.hideSeen, downed: p.down, dead: p.dead, escaped: p.esc, sieste: p.sieste, holding: p.holding, breathFail: p.breathFail }); }
     for (const d of G.decoys) if (!d.gone && d.kind === 'twin') tg.push({ id: 'twin' + d.k, x: d.x, z: d.z, fl: true, run: true, decoy: d, gone: d.gone });
     return { targets: tg, smoke: G.smoke.filter(s => s.t > 0), progress: G.progress, time: G.time, rescue: G.rescue, event: H.monEvent, catchTry: H.catchTry };
@@ -5630,15 +5640,48 @@ H.NET = (function () {
     if (G.mode === 'solo') return;
     G.netT -= dt; const me = G.me;
     if (G.netT <= 0) { G.netT = 0.1;
-      if (!G.amMonster) H.NET.send({ t: 'p', fast: 1, x: +me.x.toFixed(2), z: +me.z.toFixed(2), yaw: +me.yaw.toFixed(2), pitch: +me.pitch.toFixed(2), fl: me.fl && !G.nv ? 1 : 0, cr: me.cr ? 1 : 0, run: me.run ? 1 : 0, hid: me.hid || 0, down: me.down ? 1 : 0, dead: me.dead ? 1 : 0, esc: me.esc ? 1 : 0, sieste: me.sieste ? 1 : 0, hold: me.holding ? 1 : 0, bf: me.breathFail ? 1 : 0, ...H.talentState() });
+      const hs = G.host ? { ep: G.hostEp, en: G.evN } : {};
+      if (!G.amMonster) H.NET.send({ t: 'p', fast: 1, x: +me.x.toFixed(2), z: +me.z.toFixed(2), yaw: +me.yaw.toFixed(2), pitch: +me.pitch.toFixed(2), fl: me.fl && !G.nv ? 1 : 0, cr: me.cr ? 1 : 0, run: me.run ? 1 : 0, hid: me.hid || 0, down: me.down ? 1 : 0, dead: me.dead ? 1 : 0, esc: me.esc ? 1 : 0, sieste: me.sieste ? 1 : 0, hold: me.holding ? 1 : 0, bf: me.breathFail ? 1 : 0, ...H.talentState(), ...hs });
       const M = G.mon;
-      if ((G.host && M.ai) || G.amMonster) H.NET.send({ t: 'm', fast: 1, x: +M.x.toFixed(2), z: +M.z.toFixed(2), yaw: +M.yaw.toFixed(2), mode: M.mode, fz: M.frz ? 1 : 0, spd: +(M.spd || 0).toFixed(1), ag: +(M.aggro || 0).toFixed(2), tgt: M.tgt ? M.tgt.id : null });
+      if ((G.host && M.ai) || G.amMonster) H.NET.send({ t: 'm', fast: 1, x: +M.x.toFixed(2), z: +M.z.toFixed(2), yaw: +M.yaw.toFixed(2), mode: M.mode, fz: M.frz ? 1 : 0, spd: +(M.spd || 0).toFixed(1), ag: +(M.aggro || 0).toFixed(2), tgt: M.tgt ? M.tgt.id : null, ...hs });
+      const now = performance.now();
+      /* une décision manquée (trou dans les numéros, ou l'hôte dit en être plus loin) : on la redemande */
+      if (!G.host && ((G.gapT && now - G.gapT > 700) || (G.behindT && now - G.behindT > 900)) && now - G.syncAsk > 1200) { G.syncAsk = now; H.NET.send({ t: 'sync', from: G.evIn + 1, ep: G.hostEp, to: G.hostId }); }
+      /* l'hôte ne donne plus signe de vie depuis 7 s : le suivant dans l'ordre du salon reprend la partie */
+      if ((G.electT -= 0.1) <= 0) { G.electT = 1; H.netElect(now); }
     }
     H.NET.tick();
   };
-  H.NET.handler('p', o => { const p = G.players[o.id]; if (!p || !G.on) return; p.net = o; p.cr = !!o.cr; p.run = !!o.run; p.down = !!o.down; p.dead = !!o.dead; p.esc = !!o.esc; p.sieste = !!o.sieste; p.holding = !!o.hold; p.breathFail = !!o.bf;
+  H.netRank = id => { const i = (G.order || []).indexOf(id); return i < 0 ? 99 : i; };
+  const alive = (id, now) => id === G.myId || (!!H.NET.mem[id] && now - H.NET.mem[id].lastT < 7000 && !(G.players[id] && G.players[id].gone));
+  H.netElect = function (now) { if (G.mode === 'solo' || !G.on || G.host || now - G.t0 < 9000) return; if (alive(G.hostId, now)) return; if (!(H.NET.ls.some(m => m.ok) || H.NET.direct() > 0)) return;
+    const nh = G.order.find(id => alive(id, now)); if (nh === G.myId) H.takeOver(); };
+  H.takeOver = function () { G.host = true; H.NET.host = true; G.hostEp++; G.hostId = G.myId; G.evN = 0; G.evIn = 0; G.evLog = {}; G.evBuf = {}; G.gapT = 0; G.behindT = 0;
+    const M = G.mon, mp = Object.values(G.players).find(p => p.role === 'monster'); if (!M.ai && (!mp || mp.gone || !alive(mp.id, performance.now()))) H.monToAI(); else if (M.ai) H.monToAI();
+    G.pending = null; if (G.lobby) { G.lobby.host = G.myId; G.lobby.members = (G.lobby.members || []).filter(m => !G.players[m.id] || !G.players[m.id].gone); }
+    for (let i = 0; i < 3; i++) setTimeout(() => { if (G.on && G.host) H.NET.send({ t: 'host', ep: G.hostEp }); }, i * 350);
+    H.subtitle('L\'hôte a perdu la connexion : c\'est toi qui tiens la partie maintenant.', 3.5); };
+  /* l'ordinateur reprend le monstre là où il est (après un joueur-monstre ou un hôte disparu) : il repart en chasse, avec ses propres modes */
+  H.monToAI = function () { const M = G.mon, n = G.monNet || M; M.ai = true; M.x = n.x != null ? n.x : M.x; M.z = n.z != null ? n.z : M.z; M.yaw = n.yaw || M.yaw || 0; M.path = null; M.timer = 0; M.tgt = null; M.repath = 0;
+    if (!['dormant', 'wander', 'search', 'chase', 'stalk', 'ambush', 'retreat', 'gohide'].includes(M.mode) || M.mode === 'grab') { M.mode = 'search'; M.timer = 6; } M.last = M.last || { x: M.x, z: M.z }; M.sc = M.sc || { x: M.x, z: M.z }; };
+  /* un autre a repris la partie (époque plus récente, ou même époque mais avant moi dans l'ordre) : on le suit */
+  H.newEpoch = function (ep, id) { const was = G.host; G.hostEp = ep; G.hostId = id; G.evIn = 0; G.evBuf = {}; G.evLog = {}; G.gapT = 0; G.behindT = 0;
+    if (was && id !== G.myId) { G.host = false; H.NET.host = false; G.evN = 0; } const p = G.players[id]; if (p && !p.local) H.subtitle(p.name + ' tient la partie maintenant.', 3); };
+  H.NET.handler('host', o => { if (!G.on || o.g !== G.seed) return; if (o.ep > G.hostEp || (o.ep === G.hostEp && o.id !== G.hostId && H.netRank(o.id) < H.netRank(G.hostId))) H.newEpoch(o.ep, o.id); });
+  /* un pote qui part (menu, appli fermée, réseau coupé depuis 15 s) disparaît de la partie ; s'il revient, il réapparaît */
+  H.playerGone = function (id) { const p = G.players[id]; if (!G.on || !p || p.local || p.gone) return; p.gone = true; if (p.body) p.body.visible = false; if (p.light) p.light.visible = false; if (p.hideObj && p.hideObj.occ === p) p.hideObj.occ = null;
+    H.subtitle(p.name + ' a quitté la partie.', 3);
+    if (p.role === 'monster' && G.host) { H.monToAI(); H.subtitle('Le monstre a quitté : c\'est l\'ordinateur qui le joue.', 3.5); }
+    if (G.host) H.checkEnd(); };
+  function playerBack(p) { if (!p.gone) return; p.gone = false; H.subtitle(p.name + ' est revenu.', 2.5); }
+  H.NET.handler('gone', id => H.playerGone(typeof id === 'string' ? id : id && id.id));
+  H.NET.handler('p', o => { const p = G.players[o.id]; if (!p || !G.on || o.g !== G.seed) return; playerBack(p); p.net = o;
+    if (o.ep != null) { if (o.ep > G.hostEp || (o.ep === G.hostEp && o.id !== G.hostId && H.netRank(o.id) < H.netRank(G.hostId))) H.newEpoch(o.ep, o.id); if (o.id === G.hostId && !G.host) G.behindT = o.en > G.evIn ? (G.behindT || performance.now()) : 0; } p.cr = !!o.cr; p.run = !!o.run; p.down = !!o.down; p.dead = !!o.dead; p.esc = !!o.esc; p.sieste = !!o.sieste; p.holding = !!o.hold; p.breathFail = !!o.bf;
     if (o.hid !== (p.hid || 0)) { const h = W.hides.find(x => x.id === o.hid); if (p.hideObj && p.hideObj.occ === p) p.hideObj.occ = null; p.hid = o.hid || 0; p.hideObj = h || null; if (h) { h.occ = p; h.used++; p.hideSeen = H.monSaw(p); } } });
-  H.NET.handler('m', o => { if (!G.on) return; const M = G.mon; G.monNet = o; if (!M.ai || G.amMonster) return; if (!G.host) { M.tgt = o.tgt ? (G.players[o.tgt] || { id: o.tgt }) : null; } });
+  H.NET.handler('m', o => { if (!G.on || o.g !== G.seed) return; const M = G.mon, mp = G.players[o.id]; if (mp) playerBack(mp);
+    if (o.ep != null) { if (o.ep > G.hostEp || (o.ep === G.hostEp && o.id !== G.hostId && H.netRank(o.id) < H.netRank(G.hostId))) H.newEpoch(o.ep, o.id);
+      if (o.ep < G.hostEp || o.id !== G.hostId) return; /* le monstre d'un ancien hôte */ if (!G.host) G.behindT = o.en > G.evIn ? (G.behindT || performance.now()) : 0; }
+    G.monNet = o; if (!M.ai || G.amMonster) return; if (!G.host) { M.tgt = o.tgt ? (G.players[o.tgt] || { id: o.tgt }) : null; } });
   // le monstre voyait-il ce joueur au moment où il s'est caché ?
   H.monSaw = function (p) { const M = G.mon; if (M.mode === 'dormant') return false; const d = Math.hypot(M.x - p.x, M.z - p.z); return d < 18 && W.los(M.x, M.z, p.x, p.z) && (M.mode === 'chase' || d < 7); };
   G.Vtmp = new V3();
@@ -5655,7 +5698,7 @@ H.NET = (function () {
     if (G.amMonster) return;
     if (G.mode === 'monstre') H.NET.send({ t: 'noise', x: +x.toFixed(1), z: +z.toFixed(1), loud });
   };
-  H.NET.handler('noise', o => { if (G.amMonster) H.hud.ping(o.x, o.z, o.loud); });
+  H.NET.handler('noise', o => { if (G.amMonster && o.g === G.seed) H.hud.ping(o.x, o.z, o.loud); });
 
   // ---------- commandes ----------
   H.toggleLight = function () { const me = G.me; if (!G.on || G.amMonster || me.down || me.hid) return; if (G.nv) { H.nvOff(); return; }
@@ -5976,7 +6019,7 @@ H.NET = (function () {
     I({ x: pu.x, z: pu.z, y: 1.5, r: 2.4, label: () => { if (!OB.routes.puits) return X('puitsHSl'); if (!OB.puits.grille) return holding('coupe') ? X('grilleDo') : X('grilleL'); if (!OB.puits.manivelle) return holding('manivelle') ? X('echDo') : X('echL'); return 'Grimper'; },
       hold: 3, run: () => { if (!OB.routes.puits) { H.subtitle(X('puitsHS'), 3); clue('puitsHS'); return; } if (!OB.puits.grille) { if (holding('coupe')) H.doAct('cutGrille', {}); else { H.subtitle(X('grilleS'), 3); clue('puits'); } return; } if (!OB.puits.manivelle) { if (holding('manivelle')) H.doAct('install', { what: 'manivelle', item: holding('manivelle').id }); else { H.subtitle(X('echS'), 3); clue('puits'); } return; } H.doAct('esc', { who: G.me.id, how: 'puits' }); } });
     G.carnetOpen = false;
-    clue('debut');
+    OB.known.debut = 1; /* noté chez chacun dès le départ, sans passer par le réseau */
   };
   // ce que l'équipe sait (carnet)
   function clue(k) { if (G.OB.known[k]) return; H.doAct('clue', { k }); }
@@ -6043,12 +6086,23 @@ H.NET = (function () {
   }
 
   // ---------- actions partagées (l'hôte décide, tout le monde applique) ----------
-  H.doAct = function (k, d) { if (G.mode === 'solo' || G.host) { if (!H.valid(k, d)) return; H.apply(k, d); if (G.mode !== 'solo') H.NET.send({ t: 'ev', k, d }); } else H.NET.send({ t: 'rq', k, d }); };
+  /* En ligne, chaque décision de l'hôte porte un numéro (et l'époque de l'hôte) : un téléphone qui en rate une la redemande,
+     elles s'appliquent toujours dans l'ordre, et un joueur qui revient (écran éteint, réseau coupé) rattrape ce qu'il a manqué. */
+  function hostEv(k, d) { const n = ++G.evN; G.evLog[n] = { k, d }; G.evIn = n; H.NET.send({ t: 'ev', k, d, n, ep: G.hostEp }); }
+  H.doAct = function (k, d) { if (G.mode === 'solo' || G.host) { if (!H.valid(k, d)) return; H.apply(k, d); if (G.mode !== 'solo') hostEv(k, d); } else H.NET.send({ t: 'rq', k, d }); };
   H.netRq = d => H.NET.send({ t: 'rq', k: d.k, d });
-  H.netEv = d => { if (G.mode !== 'solo' && (G.host || G.amMonster)) H.NET.send({ t: 'ev', k: d.k, d }); };
+  H.netEv = d => { if (G.mode === 'solo') return; if (G.host) hostEv(d.k, d); else if (G.amMonster) H.NET.send({ t: 'ev', k: d.k, d }); };
+  function drainEv() { while (G.on && G.evBuf[G.evIn + 1]) { const e = G.evBuf[G.evIn + 1]; delete G.evBuf[G.evIn + 1]; G.evIn++; G.evLog[G.evIn] = { k: e.k, d: e.d }; H.apply(e.k, e.d, true); }
+    G.gapT = Object.keys(G.evBuf).length ? (G.gapT || performance.now()) : 0; }
   H.valid = function (k, d) { if (k === 'take') { const i = G.items.find(x => x.id === d.item); return i && !i.taken; } if (k === 'esc' || k === 'down') { const p = G.players[d.who]; return p && !p.esc && !p.dead; } return true; };
-  H.NET.handler('rq', o => { if (!G.on || !G.host) return; if (o.k === 'noise') { if (G.mon.ai) G.mon.noise(o.d.x, o.d.z, o.d.loud); else H.NET.send({ t: 'noise', x: o.d.x, z: o.d.z, loud: o.d.loud }); return; } if (!H.valid(o.k, o.d)) return; H.apply(o.k, o.d); H.NET.send({ t: 'ev', k: o.k, d: o.d }); });
-  H.NET.handler('ev', o => { if (!G.on) return; if (G.host && o.id !== undefined && !G.amMonster && G.mode !== 'monstre') { /* l'hôte a déjà appliqué ses propres actions */ } H.apply(o.k, o.d, true); });
+  H.NET.handler('rq', o => { if (!G.on || !G.host || o.g !== G.seed) return; if (o.k === 'noise') { if (G.mon.ai) G.mon.noise(o.d.x, o.d.z, o.d.loud); else H.NET.send({ t: 'noise', x: o.d.x, z: o.d.z, loud: o.d.loud }); return; } if (!H.valid(o.k, o.d)) return; H.apply(o.k, o.d); hostEv(o.k, o.d); });
+  H.NET.handler('ev', o => { if (!G.on || o.g !== G.seed) return;
+    if (o.n == null) { H.apply(o.k, o.d, true); return; } /* le joueur-monstre annonce ses propres gestes */
+    if (o.ep < G.hostEp) return; /* un ancien hôte qui parle encore */
+    if (o.ep > G.hostEp || (o.ep === G.hostEp && o.id !== G.hostId && H.netRank(o.id) < H.netRank(G.hostId))) H.newEpoch(o.ep, o.id);
+    if (o.id !== G.hostId || G.host || o.n <= G.evIn) return; G.evBuf[o.n] = o; drainEv(); });
+  /* l'hôte renvoie ce qu'un joueur a manqué */
+  H.NET.handler('sync', o => { if (!G.on || !G.host || o.ep !== G.hostEp || o.g !== G.seed) return; for (let n = Math.max(1, o.from), e = Math.min(G.evN, o.from + 80); n <= e; n++) { const v = G.evLog[n]; if (v) H.NET.send({ t: 'ev', k: v.k, d: v.d, n, ep: G.hostEp, to: o.id }); } });
   const pl = id => G.players[id];
   H.apply = function (k, d, remote) {
     const OB = G.OB, me = G.me, w = W();
@@ -6117,10 +6171,11 @@ H.NET = (function () {
   // ---------- fin ----------
   H.checkEnd = function () {
     if (!(G.mode === 'solo' || G.host) || G.over) return;
-    const S = Object.values(G.players).filter(p => p.role !== 'monster');
+    /* un pote qui a quitté la partie ne la bloque pas : on finit sans lui */
+    const all = Object.values(G.players).filter(p => p.role !== 'monster'), S = all.filter(p => !p.gone);
     const fin = S.every(p => p.esc || p.dead), allDown = S.filter(p => !p.esc && !p.dead).every(p => p.down);
     if (fin || (allDown && S.some(p => !p.esc))) {
-      G.over = true; setTimeout(() => { const res = S.map(p => ({ id: p.id, name: p.name, char: p.char.id, ok: !!p.esc })); H.doAct('end', { res, t: Math.round(G.time) }); }, allDown && !fin ? 2200 : 1500); }
+      G.over = true; setTimeout(() => { const res = all.map(p => ({ id: p.id, name: p.name, char: p.char.id, ok: !!p.esc, gone: p.gone && !p.esc ? 1 : 0 })); H.doAct('end', { res, t: Math.round(G.time) }); }, allDown && !fin ? 2200 : 1500); }
   };
   H.updateObjectives = function (dt) {
     const OB = G.OB, me = G.me; if (!OB) return;
@@ -6709,19 +6764,22 @@ H.NET = (function () {
     $('#join').onclick = () => { const c = $('#code').value.trim().toUpperCase(); if (c.length < 4) { $('#netst').textContent = 'Le code fait 5 lettres.'; return; } pick(async () => { show('<div class="scr"><h2>Connexion…</h2><p class="muted" id="netst"></p></div>'); if (!await ensureNet()) return; N.join(c, false); G.lobby = { mode: null, host: null, members: [], monster: null, waiting: true }; ui.lobby(); lobbyLoop(); }); };
   };
   async function ensureNet() { if (N.connected && N.ls.some(m => m.ok)) return true; const ok = await N.connect(); if (!ok) { show('<div class="scr"><h2>Pas de connexion</h2><p class="muted">Impossible de joindre le salon. Vérifie ta connexion internet.</p><div class="row"><button class="go" data-go="title">Retour</button></div></div>'); bindGo(); } return ok; }
-  let lobT = null;
-  function lobbyLoop() { clearInterval(lobT); lobT = setInterval(() => { if (G.on || !N.code) { clearInterval(lobT); return; } if (N.host) N.send({ t: 'lob', l: G.lobby }); else ui.lobbyHello(); N.tick(); if (N.host) { const t = performance.now(); const before = G.lobby.members.length; G.lobby.members = G.lobby.members.filter(m => m.id === N.me || (N.mem[m.id] && t - N.mem[m.id].lastT < 8000)); if (before !== G.lobby.members.length) ui.lobby(); } }, 1000); }
+  let lobT = null, endHb = null;
+  function lobbyLoop() { clearInterval(lobT); if (G.lobby && !G.lobby.t0) G.lobby.t0 = performance.now(); lobT = setInterval(() => { if (G.on || !N.code) { clearInterval(lobT); return; } if (N.host) N.send({ t: 'lob', l: G.lobby }); else { ui.lobbyHello(); const L = G.lobby, st = $('#lobst'); if (L && L.waiting && st && !L.why) st.textContent = L.back ? 'L\'hôte n\'est pas encore revenu au salon.' : performance.now() - L.t0 > 12000 ? 'Aucun salon trouvé avec le code ' + N.code + '. Vérifie le code avec ton pote (on continue de chercher).' : ''; } N.tick(); if (N.host) { const t = performance.now(); const before = G.lobby.members.length; G.lobby.members = G.lobby.members.filter(m => m.id === N.me || (N.mem[m.id] && t - N.mem[m.id].lastT < 8000)); if (before !== G.lobby.members.length) ui.lobby(); } }, 1000); }
   ui.lobbyHello = () => N.send({ t: 'hi', name: H.charById(H.SET.char).name, char: H.SET.char });
-  N.handler('hi', o => { if (!N.host || G.on || !G.lobby) return; const L = G.lobby; let m = L.members.find(x => x.id === o.id), ch = false; if (!m) { if (L.members.length >= 4) return; m = { id: o.id, role: 'surv' }; L.members.push(m); ch = true; } const nm = String(o.name || '?').slice(0, 20), cc = H.CHARS.some(c => c.id === o.char) ? o.char : 'guss'; if (m.name !== nm || m.char !== cc) ch = true; m.name = nm; m.char = cc; if (ch) { ui.lobby(); N.send({ t: 'lob', l: L }); } });
+  N.handler('hi', o => { if (!N.host) return; if (G.on) { if (!G.players[o.id]) N.send({ t: 'busy', to: o.id }); return; } if (!G.lobby) return; const L = G.lobby; let m = L.members.find(x => x.id === o.id), ch = false; if (!m) { if (L.members.length >= 4) { N.send({ t: 'full', to: o.id }); return; } m = { id: o.id, role: 'surv' }; L.members.push(m); ch = true; } const nm = String(o.name || '?').slice(0, 20), cc = H.CHARS.some(c => c.id === o.char) ? o.char : 'guss'; if (m.name !== nm || m.char !== cc) ch = true; m.name = nm; m.char = cc; if (ch) { ui.lobby(); N.send({ t: 'lob', l: L }); } });
   N.handler('lob', o => { if (N.host || G.on || !G.lobby) return; const before = JSON.stringify(G.lobby); G.lobby = Object.assign(o.l, { waiting: false }); if ($('#ui .lobby') && before !== JSON.stringify(G.lobby)) ui.lobby(); });
-  N.handler('bye', o => { if (G.lobby && N.host) { G.lobby.members = G.lobby.members.filter(m => m.id !== o.id); ui.lobby(); } });
-  N.handler('start', o => { if (G.on || N.host || G.starting) return; clearInterval(lobT); hideUI(); H.withLoading(o.map, () => H.startGame({ map: o.map, mode: o.mode, seed: o.seed, host: false, myId: N.me, members: o.members })); });
+  N.handler('bye', o => { if (G.on) { if (H.playerGone) H.playerGone(o.id); return; } if (G.lobby && N.host) { G.lobby.members = G.lobby.members.filter(m => m.id !== o.id); ui.lobby(); } });
+  const why = t => { const L = G.lobby; if (!L || !L.waiting || G.on) return; L.why = t; const st = $('#lobst'); if (st) st.textContent = t; };
+  N.handler('full', () => why('Ce salon est complet : 4 joueurs au plus.'));
+  N.handler('busy', () => why('La partie a déjà commencé dans ce salon. Attends que l\'hôte revienne au salon, puis réessaie.'));
+  N.handler('start', o => { if ((G.on && !G.over) || N.host || G.starting || o.seed === G.lastSeed) return; if (!o.members.some(m => m.id === N.me)) { why('La partie a commencé sans toi. Attends la prochaine.'); return; } G.lastSeed = o.seed; if (G.on) H.endGame(); clearInterval(lobT); clearInterval(endHb); hideUI(); H.withLoading(o.map, () => H.startGame({ map: o.map, mode: o.mode, seed: o.seed, host: false, hostId: o.id, myId: N.me, members: o.members })); });
   ui.lobby = function () {
     const L = G.lobby; if (!L) return;
     const mode = L.mode === 'monstre' ? 'Un joueur est le monstre' : L.mode === 'ia' ? 'Tous ensemble contre l\'IA' : '…';
     const row = m => `<li class="${m.id === L.monster ? 'mon' : ''}" data-mid="${m.id}"><img alt="" src="${face(m.char)}"><b>${esc(m.name)}</b><span>${m.id === L.monster ? H.monN(false, (H.MAPS[L.map] || {}).monster) : 'pote'}</span>${m.id === N.me ? '<em>toi</em>' : ''}</li>`;
     show(`<div class="scr lobby"><h2>Salon <span class="code">${esc(N.code)}</span></h2><p class="muted">${esc(mode)} · <b style="color:${(H.MAPS[L.map] || {}).col || '#ccc'}">${esc((H.MAPS[L.map] || {}).full || '')}</b> · donne ce code à tes potes.</p>
-      ${L.waiting ? '<p>On cherche le salon…</p>' : `<ul class="mem">${L.members.map(row).join('')}</ul>`}
+      ${L.waiting ? '<p>On cherche le salon…</p><p class="muted" id="lobst">' + esc(L.why || '') + '</p>' : `<ul class="mem">${L.members.map(row).join('')}</ul>`}
       ${N.host && L.mode === 'monstre' ? '<p class="muted">Touche un joueur pour en faire le monstre.</p>' : ''}
       <div class="row"><button id="chg">Changer de perso</button>${N.host ? '<button id="chmap">Changer de lieu</button>' : ''}${N.host ? `<button class="go" id="go" ${L.mode === 'monstre' && (!L.monster || L.members.length < 2) ? 'disabled' : ''}>Lancer</button>` : '<span class="muted">L\'hôte lance la partie.</span>'}<button id="quit">Quitter</button></div></div>`);
     $('#chg').onclick = () => ui.perso({ title: 'Changer de perso', next: () => { if (N.host) { const m = L.members.find(x => x.id === N.me); m.char = H.SET.char; m.name = H.charById(H.SET.char).name; N.send({ t: 'lob', l: L }); } else ui.lobbyHello(); ui.lobby(); }, back: () => ui.lobby() });
@@ -6740,13 +6798,14 @@ H.NET = (function () {
     H.hud.stop(); if (win && !G.amMonster && G.map) { H.PROG.done[G.map] = 1; H.saveProg(); }
     const story = G.st && !G.amMonster ? (win ? `<p class="story">${esc(H.storyOutro[1])}</p><p class="story"><b>${esc(H.storyOutro[2])}</b></p>` : '<p class="story">' + H.monN(true) + ' t\'a eu. Les potes n\'ont retrouvé que ta lampe, encore allumée, tournée vers le mur.</p>') : '';
     show(`<div class="scr end ${win ? 'win' : 'lose'}"><h1>${G.amMonster ? (win ? H.monN(true) + ' a fait sa récolte.' : 'Ils t\'ont échappé.') : (win ? 'Dehors.' : 'Il t\'a eu.')}</h1>
-      ${story}<ul class="mem">${d.res.map(r => `<li><img alt="" src="${face(r.char)}"><b>${esc(r.name)}</b><span>${r.ok ? 'sorti' : 'attrapé'}</span></li>`).join('')}</ul>
+      ${story}<ul class="mem">${d.res.map(r => `<li><img alt="" src="${face(r.char)}"><b>${esc(r.name)}</b><span>${r.ok ? 'sorti' : r.gone ? 'parti' : 'attrapé'}</span></li>`).join('')}</ul>
       <p class="muted">${mm} min ${ss} · ${G.stats.notes} note${G.stats.notes > 1 ? 's' : ''} lue${G.stats.notes > 1 ? 's' : ''} · ${G.stats.scares} frayeur${G.stats.scares > 1 ? 's' : ''}</p>
-      <div class="row">${G.mode === 'solo' && win && G.lastStory && STORY()[STORY().indexOf(G.map) + 1] ? '<button class="go" id="nextC">Chapitre suivant ›</button>' : ''}${G.mode === 'solo' ? '<button ' + (win && G.lastStory ? '' : 'class="go" ') + 'id="again">Recommencer</button>' : N.host ? '<button class="go" id="lob">Retour au salon</button>' : ''}<button id="menu">Menu</button></div></div>`);
+      <div class="row">${G.mode === 'solo' && win && G.lastStory && STORY()[STORY().indexOf(G.map) + 1] ? '<button class="go" id="nextC">Chapitre suivant ›</button>' : ''}${G.mode === 'solo' ? '<button ' + (win && G.lastStory ? '' : 'class="go" ') + 'id="again">Recommencer</button>' : N.code ? '<button class="go" id="lob">Retour au salon</button>' : ''}<button id="menu">Menu</button></div></div>`);
     const a = $('#again'); if (a) a.onclick = () => { H.endGame(); ui.solo(G.lastStory, G.map); };
     const nc = $('#nextC'); if (nc) nc.onclick = () => { const nx = STORY()[STORY().indexOf(G.map) + 1]; H.endGame(); ui.perso({ title: 'Chapitre ' + (STORY().indexOf(nx) + 1) + ' · Qui y va ?', next: () => ui.solo(true, nx), back: () => ui.title() }); };
-    const lb = $('#lob'); if (lb) lb.onclick = () => { H.endGame(); ui.lobby(); lobbyLoop(); };
-    $('#menu').onclick = () => { H.endGame(); if (N.code) N.leave(); G.lobby = null; ui.title(); };
+    clearInterval(endHb); if (G.mode !== 'solo' && N.code) endHb = setInterval(() => { if (!N.code || G.on) { clearInterval(endHb); return; } N.send({ t: 'hb' }); N.tick(); }, 2000); /* on reste dans le salon pendant l'écran de fin */
+    const lb = $('#lob'); if (lb) lb.onclick = () => { clearInterval(endHb); H.endGame(); if (!N.host) { G.lobby = { mode: null, host: null, members: [], monster: null, waiting: true, back: true, t0: performance.now() }; } ui.lobby(); lobbyLoop(); };
+    $('#menu').onclick = () => { clearInterval(endHb); H.endGame(); if (N.code) N.leave(); G.lobby = null; ui.title(); };
   };
 
   // ---------- interface en partie ----------
