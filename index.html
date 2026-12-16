@@ -129,6 +129,7 @@ h2{font:400 26px/1.1 'Allerta Stencil',sans-serif;color:#efe9da}h3{font:800 15px
 #fear{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(0,0,0,.92) 100%);opacity:.3}
 #mk{position:absolute;inset:0;pointer-events:none}
 #look{position:absolute;right:0;top:0;bottom:0;width:58%}
+#jzone{position:absolute;left:0;top:64px;bottom:0;width:42%;touch-action:none}#joy{transition:opacity .2s}#joy.on{transition:none;opacity:1}body:not(.desk) #joy:not(.on){opacity:.55}
 #joy::before{content:"";position:absolute;inset:-46px -40px -22px -26px;border-radius:40%}#joy{position:absolute;left:max(26px,env(safe-area-inset-left));bottom:22px;width:132px;height:132px;border-radius:50%;border:1.5px solid rgba(233,228,216,.28);background:rgba(6,6,7,.22);touch-action:none}
 #joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(233,228,216,.22);border:1px solid rgba(233,228,216,.45);transition:background .15s,border-color .15s}
 #joy u{position:absolute;inset:-7px;border-radius:50%;border:2px dashed rgba(217,195,74,.28);pointer-events:none;transition:border-color .2s,box-shadow .2s}#joy.edge u{border-style:solid;border-color:rgba(217,195,74,.75)}#joy.run u{box-shadow:0 0 14px rgba(217,195,74,.45)}#joy.run i{background:rgba(217,195,74,.45);border-color:#d9c34a}#joy.puff u{border-color:rgba(255,90,72,.7)}#joy.puff i{background:rgba(255,90,72,.35)}
@@ -3316,9 +3317,18 @@ H.AU = (function () {
   H.furnishHyper = function (K, rm, P, HM, ceil) { const T = H.roomTools(K, rm, P, HM), { R, pick, rr } = T, W = K.W, Y = rm.type, PM = P.PM;
     const lockers = (label, n) => { const s = T.wall(0.42 * n, 0.55); if (!s) return; T.col(s, 1.95); P.lockers(s.cx, s.cz, s.ry, n, { open: R() < 0.4 ? (R() * n) | 0 : -1 }); T.hideAt(s, label, 'locker', 1.5, 0.75); };
     const counter = (label) => { const s = T.wall(1.9, 0.75); if (!s) return null; T.col(s, 1.0, true); P.at(s.cx, 0, s.cz, s.ry); P.part(P.rbox(1.9, 0.95, 0.7, 0.03), pick([PM.woodV, PM.enamelB, PM.enamelG]), 0, 0.47, 0); P.part(P.rbox(2.0, 0.05, 0.8, 0.02), PM.woodV, 0, 0.97, 0); P.tabletop(0, 1.0, 0, 1.6, 0.5); T.hideAt(s, label, 'crouch', 0.6, 1.0); T.spotOn(s, 1.0); return s; };
-    if (Y === 'réserve') { for (let i = 0; i < 4; i++) { const q = T.wall(1.25, 0.45); if (q) { T.col(q, 2.0); P.shelf(q.cx, q.cz, q.ry, 1.2, { what: pick(['boxes', 'boxes', 'mixed']) }); } }
+    if (Y === 'réserve' && H.storeKit && Math.max(rm.w, rm.d) > 7) { const SK = H.storeKit(P); /* palettier de 4,6 m le long du grand mur, palettes au sol, transpalette */
+      const L = Math.min(Math.max(rm.w, rm.d) - 2, 11), q = T.wall(L, 1.15, null, 40); if (q) { T.col(q, 3.2); SK.racking(q.cx, q.cz, q.ry, L, Math.min(4.6, ceil - 0.3)); }
+      for (let i = 0; i < 4; i++) { const f = T.free(1.25, 1.25, 0.8); if (!f) continue; const n = (R() * 9) | 0; T.col(f, 0.2 + Math.ceil(n / 4) * 0.4, n < 5); P.pallet(f.cx, f.cz, f.ry, { n }); if (n >= 5 && R() < 0.5) T.hideAt(f, 'entre les palettes', 'crouch', 0.5, 1.0); }
+      { const f = T.free(0.8, 1.2); if (f) P.trolley ? P.trolley(f.cx, f.cz, f.ry) : P.wheelbarrow(f.cx, f.cz, f.ry); } T.clutter(3, ['papers', 'bucket']); T.spot(); }
+    else if (Y === 'réserve') { for (let i = 0; i < 4; i++) { const q = T.wall(1.25, 0.45); if (q) { T.col(q, 2.0); P.shelf(q.cx, q.cz, q.ry, 1.2, { what: pick(['boxes', 'boxes', 'mixed']) }); } }
       for (let i = 0; i < 5; i++) { const q = T.free(1.25, 1.25, 0.8); if (!q) continue; const n = (R() * 9) | 0; T.col(q, 0.2 + Math.ceil(n / 4) * 0.4, n < 5); P.pallet(q.cx, q.cz, q.ry, { n }); if (n >= 5 && R() < 0.5) T.hideAt(q, 'entre les palettes', 'crouch', 0.7, 0.9); }
       { const q = T.free(0.8, 1.2); if (q) P.wheelbarrow(q.cx, q.cz, q.ry); } T.clutter(3, ['papers', 'bucket']); T.spot(); }
+    else if (Y === 'chambre froide' && H.storeKit) { const SK = H.storeKit(P); /* des rangées de carcasses pendues au rail, un billot, une balance, le sol rouge */
+      const along = rm.w >= rm.d; for (let r = 0; r < 2; r++) { const n = Math.floor((along ? rm.w : rm.d) / 1.1) - 1; for (let i = 0; i < n; i++) { if (R() < 0.2) continue; const t = (i + 1) * 1.1, o = (r ? 0.68 : 0.32);
+          const x = along ? rm.x0 + t : rm.x0 + rm.w * o, z = along ? rm.z0 + rm.d * o : rm.z0 + t; SK.carcass(x, z, R() * 6, ceil); K.W.obs.push({ x0: x - 0.25, z0: z - 0.25, x1: x + 0.25, z1: z + 0.25, h: 2.2, tall: true }); } }
+      { const q = T.wall(1.2, 0.6); if (q) { T.col(q, 0.9, true); P.at(q.cx, 0, q.cz, q.ry); P.part(P.rbox(1.1, 0.85, 0.55, 0.02), PM.woodG, 0, 0.43, 0); P.part(P.rbox(0.3, 0.02, 0.12, 0.01), PM.chrome, 0.2, 0.87, 0, 0, 0.6, 0); } }
+      lockers('l\'armoire réfrigérée', 1); T.clutter(2, ['bucket', 'shards']); T.flatDecals(3, [0, 6], 0, true); T.spot(); }
     else if (Y === 'chambre froide') { for (let i = 0; i < 3; i++) { const q = T.wall(1.25, 0.45); if (q) { T.col(q, 2.0); P.shelf(q.cx, q.cz, q.ry, 1.2, { what: 'boxes', mat: PM.chrome }); } }
       lockers('l\'armoire réfrigérée', 1);
       for (let i = 0; i < 6; i++) { const x = rm.x0 + 1 + R() * (rm.w - 2), z = rm.z0 + 1 + R() * (rm.d - 2); P.at(x, 0, z, rr(0, 6)); P.part(P.cyl(0.004, 0.004, ceil - 2.2, 3), PM.chrome, 0, (ceil + 2.2) / 2, 0); P.part(P.tor(0.04, 0.008, 3, 8, Math.PI), PM.chrome, 0, 2.2, 0); P.part(P.lathe([[0, 0], [0.12, 0.04], [0.21, 0.28], [0.2, 0.55], [0.14, 0.82], [0.06, 0.95], [0.015, 1.0]], 12), PM.meat, 0, 1.18, 0, 0, rr(0, 6), 0, [1, 1, 0.5]); }
@@ -3341,6 +3351,15 @@ H.AU = (function () {
     else if (Y === 'restaurant') { for (let i = 0; i < 5; i++) { const q = T.free(1.0, 1.0, 1.0); if (!q) continue; T.col(q, 0.78, true); P.table(q.cx, q.cz, q.ry, 0.9, 0.9, { what: pick(['cup', 'glass', 'bottle']), cloth: R() < 0.5 ? PM.sheet : null }); T.hideAt(q, 'sous une table du restaurant', 'under', 0.38, 0.8);
         for (let k = 0; k < 4; k++) if (R() < 0.75) P.chair(q.cx + Math.cos(k * 1.57) * 0.7, q.cz + Math.sin(k * 1.57) * 0.7, -k * 1.57 - Math.PI / 2, { fall: R() < 0.2 }); }
       counter('derrière le bar'); T.deco(3, ['frame', 'clock', 'mirror']); T.clutter(3, ['shards', 'bottle', 'papers']); T.spot(); }
+    else if (Y === 'salle de pause') { for (let i = 0; i < 2; i++) { const q = T.free(1.4, 0.9, 1.0); if (!q) continue; T.col(q, 0.78, true); P.table(q.cx, q.cz, q.ry, 1.3, 0.8, { what: pick(['cup', 'bottle', 'cup']) }); T.hideAt(q, 'sous la table de pause', 'under', 0.4, 1.0); for (let k = 0; k < 3; k++) if (R() < 0.8) P.chair(q.cx + (k - 1) * 0.5, q.cz + 0.65, Math.PI + rr(-0.4, 0.4), { fall: R() < 0.25 }); }
+      { const q = T.wall(0.8, 0.85); if (q && H.storeKit) { T.col(q, 2.2); H.storeKit(P).fridges(q.cx, q.cz, q.ry, 0.8, true); } } lockers('un casier', 2); T.deco(2, ['clock', 'frame']); T.clutter(3, ['papers', 'bottle', 'chair']); T.spot(); }
+    else if (Y === 'local poubelles') { for (let i = 0; i < 5; i++) { const q = T.free(0.8, 0.8, 0.6); if (!q) continue; T.col(q, 1.1, true); P.drum(q.cx, q.cz, { ry: rr(0, 6) }); } for (let i = 0; i < 3; i++) { const q = T.free(1.25, 1.25, 0.8); if (q) { T.col(q, 0.3, true); P.pallet(q.cx, q.cz, q.ry, { n: 0 }); } } T.clutter(5, ['papers', 'shards', 'bucket', 'papers']); T.flatDecals(2, [0, 6], 0, true); T.spot(); }
+    else if (Y === 'fournil') { { const q = T.wall(2.2, 1.2); if (q) { T.col(q, 2.2); P.boiler(q.cx, q.cz, q.ry); } } { const q = T.wall(3, 0.6); if (q && H.storeKit) { T.col(q, 1.0, true); P.at(q.cx, 0, q.cz, q.ry); P.part(P.rbox(3, 0.9, 0.6, 0.02), PM.chrome, 0, 0.45, 0); P.part(P.rbox(3, 0.04, 0.62, 0.01), PM.woodL, 0, 0.92, 0); } }
+      for (let i = 0; i < 2; i++) { const q = T.free(0.7, 0.7, 0.8); if (q) { T.col(q, 1.8, true); P.trolley(q.cx, q.cz, q.ry); } } T.clutter(3, ['bucket', 'papers']); T.spot(); }
+    else if (Y === 'atelier') { { const q = T.wall(2.0, 0.8); if (q) { T.col(q, 1.0, true); P.workbench(q.cx, q.cz, q.ry); T.hideAt(q, 'sous l\'établi', 'under', 0.4, 1.0); } } { const q = T.free(1.2, 1.2, 0.8); if (q) { T.col(q, 1.4); P.machine(q.cx, q.cz, q.ry); } } { const q = T.wall(1.25, 0.45); if (q) { T.col(q, 2.0); P.shelf(q.cx, q.cz, q.ry, 1.2, { what: 'mixed' }); } } T.clutter(4, ['bucket', 'papers', 'shards']); T.spot(); }
+    else if (Y === 'archives') { for (let i = 0; i < 4; i++) { const q = T.wall(1.05, 0.45); if (q) { T.col(q, 1.95); P.bookcase(q.cx, q.cz, q.ry, 1.0); } } for (let i = 0; i < 3; i++) { const q = T.wall(0.5, 0.62); if (q) { T.col(q, 1.35); P.fileCab(q.cx, q.cz, q.ry); } } T.clutter(6, ['papers', 'papers', 'papers']); T.spot(); }
+    else if (Y === 'magasin de jouets') { for (let i = 0; i < 3; i++) { const q = T.wall(1.25, 0.45); if (q) { T.col(q, 2.0); P.shelf(q.cx, q.cz, q.ry, 1.2, { what: 'mixed' }); } } { const q = T.free(1.0, 1.0, 0.9); if (q) P.rockingHorse(q.cx, q.cz, q.ry); } { const q = T.free(1.2, 1.2, 0.9); if (q) P.toys(q.cx, q.cz, 6); } for (let i = 0; i < 2; i++) { const q = T.free(0.7, 0.7, 0.9); if (q) W.manq.push({ x: q.cx, z: q.cz, yaw: R() * 6, kind: 'poupee' }); } counter('derrière le comptoir'); T.spot(); }
+    else if (Y === 'cordonnerie') { { const q = T.wall(2.0, 0.8); if (q) { T.col(q, 1.0, true); P.workbench(q.cx, q.cz, q.ry); } } for (let i = 0; i < 2; i++) { const q = T.wall(1.05, 0.45); if (q) { T.col(q, 1.95); P.cabinetGlass(q.cx, q.cz, q.ry, 1.0); } } counter('derrière le comptoir'); T.clutter(3, ['papers', 'shards']); T.spot(); }
     else { counter('derrière le comptoir'); T.spot(); }
     H.fillRoom(T, P, K, rm, Y, ceil); T.fixHides(); if (R() < 0.7) T.pendant(ceil); T.webs(1 + (((K.RD || R)() * 2) | 0), ceil);
     T.decals(1 + Math.round(rm.A / 18), DEC_HYPER[Y] || DEC_HYPER._, ceil); if (R() < 0.5) T.flatDecals(1, [0, 6], 0, true);
@@ -4598,67 +4617,90 @@ H.AU = (function () {
       ['Consigne du PC sécurité', 'Une caméra par issue. En cas de coupure : remettre le courant au tableau général (local technique) AVANT toute intervention.\nLes écrans du PC montrent ce qui est vraiment ouvert.']
     ], noteClues: { 5: 'verrou', 6: 'pc' },
     build(K) { const { W, M, R, add, boxG, solid, circ, hide, sp, halo, sign, wall } = K; HMAX.n = 0; HMAX.max = 70; const PK = H.propKit(K);
-      const HB = { x0: -104, z0: -60, x1: 104, z1: 50 }, NB = { x0: -104, z0: -80, x1: 104, z1: -60 }, SB = { x0: -104, z0: 50, x1: 104, z1: 74 };
-      W.walk.push({ x0: -104, z0: -80, x1: 104, z1: 74 });
+      /* plus resserré qu'avant (128 × 114 m au lieu de 208 × 154) : chaque zone a son rayon, sa logique, ses meubles ; rien de grand pour rien */
+      const HB = { x0: -64, z0: -44, x1: 64, z1: 30 }, NB = { x0: -64, z0: -62, x1: 64, z1: -44 }, SB = { x0: -64, z0: 30, x1: 64, z1: 52 };
+      W.walk.push({ x0: -64, z0: -62, x1: 64, z1: 52 });
       W.groundSurf = () => 'concrete';
       const Ln = building(K, NB, { cw: 3.2, min: 5, max: 12, h: 3.6, wall: M.block, floor: M.concrete, floorTile: 3, open: ['s'], skip: [], realLights: 2, neon: 0xd8e4ff });
       const Ls = building(K, SB, { cw: 4.4, min: 5, max: 11, h: 4.2, wall: M.dry, ceil: M.ceilT, floor: M.tileW, floorTile: 2.4, open: ['n'], realLights: 2, neon: 0xffe0b0 });
       // la grande surface : sol, plafond haut, murs ouest/est
       K.ground(HB.x0, HB.z0, HB.x1, HB.z1, M.tileW, 2.4, 0.01); { const c = new THREE.PlaneGeometry(HB.x1 - HB.x0, HB.z1 - HB.z0); c.rotateX(Math.PI / 2); add(c, M.dark, 0, 7, (HB.z0 + HB.z1) / 2); }
-      const sideEx = []; for (const x of [HB.x0, HB.x1]) { const zs = [-46 + R() * 12, -10 + R() * 12, 26 + R() * 12]; wall(x + (x < 0 ? -0.15 : 0.15), HB.z0, x + (x < 0 ? -0.15 : 0.15), HB.z1, 7, M.concrete, 0.3); for (const z of zs) sideEx.push({ x, z, side: x < 0 ? 'w' : 'e' }); }
+      const sideEx = []; for (const x of [HB.x0, HB.x1]) { const zs = [-36 + R() * 10, -4 + R() * 12]; wall(x + (x < 0 ? -0.15 : 0.15), HB.z0, x + (x < 0 ? -0.15 : 0.15), HB.z1, 7, M.concrete, 0.3); for (const z of zs) sideEx.push({ x, z, side: x < 0 ? 'w' : 'e' }); }
       // séparation hall / réserve et hall / galerie : murs hauts avec passages (ouverts sur les couloirs des bandes)
       for (let x = HB.x0; x < HB.x1; x += 8) for (let z = HB.z0 + 4; z < HB.z1; z += 8) { const on = R() < 0.5, g = halo(x + 4, 6.85, z, 0xe8f0ff, on ? 1.6 : 0.01); if (!on) (W.neonOff = W.neonOff || []).push(g); }
       /* le courant revient (quests.js) : les néons morts claquent un à un, les grandes lampes arrêtent de grésiller */
       W.onPower = on => { for (const g of W.neonOff || []) g.scale.set(0.01, 0.01, 1); for (const l of W.lamps) { if (l.mode0 == null) { l.mode0 = l.mode; l.base0 = l.base; } l.mode = on ? 'steady' : l.mode0; l.base = on ? l.base0 * 1.25 : l.base0; } W.powerT = on ? 0 : -1; };
       W.ups.push((dt, t) => { if (!(W.powerT >= 0)) return; W.powerT += dt; (W.neonOff || []).forEach((g, i) => { const k = W.powerT - (i * 0.37) % 3.4; let sc = 0.01; if (k > 0) sc = k < 0.7 ? (Math.sin(k * 55 + i) > 0.1 ? 1.6 : 0.01) : (i % 9 === 0 && Math.sin(t * 12.7 + i) + Math.sin(t * 6.9 + i * 0.3) > 1.5 ? 0.01 : 1.6); g.scale.set(sc, sc, 1); }); });
-      for (let i = 0; i < 5; i++) K.lamp(-84 + i * 42 + R() * 10, 6.6, -40 + R() * 70, 0xe8f0ff, 7, 22, 'flicker', 0.1);
-      // les rayons : des allées, des croisements, des rayons effondrés
-      const shelfH = 2.7, zA = -54, zB = 34;
-      for (let x = -96; x <= 94; x += 5.2) { let z = zA; while (z < zB) { const L = 10 + R() * 8, z1 = Math.min(zB, z + L);
-          if (R() < 0.88) { solid(x - 0.7, z, x + 0.7, z1, shelfH, null); PK.gondola(x, (z + z1) / 2, 0, z1 - z, { h: shelfH, empty: 0.08 + R() * 0.35 });
-            if (R() < 0.25) for (let k = 0; k < 6; k++) { const px = x + 1.0 + R() * 0.8, pz = z + R() * (z1 - z); PK.crate(px, pz, R() * 3, 0.25 + R() * 0.15); } }
-          else { PK.gondola(x + 0.9, (z + z1) / 2, 0, z1 - z - 0.5, { h: shelfH, empty: 0.5, tilt: -1.25 }); W.obs.push({ x0: x - 0.6, z0: z + 0.3, x1: x + 2.6, z1: z1 - 0.3, h: 1.0, tall: false }); }
-          z = z1 + 3.6; } }
-      // panneaux de rayons suspendus
-      const RAY = ['ÉPICERIE', 'BOISSONS', 'HYGIÈNE', 'JOUETS', 'BRICOLAGE', 'SURGELÉS', 'TEXTILE', 'ANIMALERIE', 'PAPETERIE', 'BOUCHERIE', 'CAVE', 'BÉBÉ'];
-      for (let i = 0; i < 12; i++) { const x = -88 + i * 16, z = -12 + (i % 2) * 18; const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshStandardMaterial({ map: H.signTex([[RAY[i], 44]], '#c8202a', '#ffffff', 480, 120), roughness: 0.6, side: THREE.DoubleSide })); m.position.set(x, 4.8, z); m.rotation.y = Math.PI / 2; K.root.add(m); add(boxG(0.02, 2.2, 0.02), M.dark, x, 6.0, z); }
-      // caisses : une rangée de comptoirs devant la galerie (cachettes dessous)
-      for (let i = 0; i < 17; i++) { const x = -88 + i * 11; W.obs.push({ x0: x - 0.5, z0: 40.6, x1: x + 0.5, z1: 43.4, h: 1.0, tall: false }); PK.checkout(x, 42, Math.PI); if (i % 3 === 1 && HMAX.n < 70) { HMAX.n++; hide('caisse' + i, 'sous une caisse', 'under', [x, 0.42, 42], [x + 1.6, 42], [x + 1.5, 42], -Math.PI / 2); } if (i % 2 === 0) sp(x + 1.4, 0.02, 46, 'caisses'); }
-      // rayon vêtements : portants et mannequins
-      W.manq = []; for (let i = 0; i < 15; i++) { const x = 40 + (i % 5) * 9 + R() * 3, z = -14 + ((i / 5) | 0) * 10 + R() * 2; if (W.obs.some(o => x > o.x0 - 1 && x < o.x1 + 1 && z > o.z0 - 1 && z < o.z1 + 1)) continue; if (i % 2) { W.manq.push({ x, z, yaw: R() * 6, kind: R() < 0.3 ? 'grand' : 'mannequin' }); } else { PK.rack(x, z, R() * 0.4, 2.0); circ(x, z, 0.9, false); } }
-      // surgelés : bacs (on se glisse dedans)
-      for (let i = 0; i < 7; i++) { const x = -70 + i * 9, z = -58.6; PK.freezer(x, z + 0.5, Math.PI / 2, 3.2); W.obs.push({ x0: x - 1.6, z0: z, x1: x + 1.6, z1: z + 1.0, h: 0.95, tall: false }); if (i % 2 === 0 && HMAX.n < 70) { HMAX.n++; hide('bac' + i, 'dans un bac de surgelés', 'pipe', [x, 0.5, z + 0.5], [x, z + 2.0], [x, z + 1.9], Math.PI); } }
-      // caddies abandonnés
-      for (let i = 0; i < 44; i++) { const x = -96 + R() * 192, z = HB.z0 + 2 + R() * (HB.z1 - HB.z0 - 4); if (W.blocked(x, z, 0.8)) continue; PK.cart(x, z, R() * 6, { fall: R() < 0.25 }); circ(x, z, 0.45, false); }
-      for (let i = 0; i < 26; i++) { const x = -96 + R() * 192, z = HB.z0 + 2 + R() * (HB.z1 - HB.z0 - 4); if (W.blocked(x, z, 0.9)) continue; const k = R(); if (k < 0.45) { PK.pallet(x, z, R() * 3, {}); circ(x, z, 0.7, false); } else if (k < 0.7) PK.papers(x, z, 6, 1.2); else if (k < 0.85) PK.shards(x, z); else { PK.suitcase(x, z, R() * 6, R() < 0.5); } }
-      // objets dans les allées
-      for (let i = 0; i < 60; i++) { const x = -96 + R() * 192, z = -56 + R() * 90; if (W.blocked(x, z, 0.5)) continue; sp(x, 0.02, z, 'rayons'); }
+      for (let i = 0; i < 4; i++) K.lamp(-48 + i * 32 + R() * 6, 6.6, -30 + R() * 50, 0xe8f0ff, 7, 22, 'flicker', 0.1);
+      /* ===== la surface de vente : quatre rayons de 31 m (ordre tiré à chaque partie), une allée centrale, la ligne de caisses, l'accueil ===== */
+      const pick = a => a[(R() * a.length) | 0], SK = H.storeKit(PK), blocks = ['fruits', 'epicerie', 'froid', 'textile']; for (let i = blocks.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; [blocks[i], blocks[j]] = [blocks[j], blocks[i]]; }
+      const bigSign = (txt, x, z, col) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.1), new THREE.MeshStandardMaterial({ map: H.signTex([[txt, 64]], col, '#ffffff', 960, 200), roughness: 0.6, side: THREE.DoubleSide, emissive: 0x100404 })); m.position.set(x, 5.0, z); K.root.add(m); for (const sx of [-2.2, 2.2]) add(boxG(0.02, 1.4, 0.02), M.dark, x + sx, 6.2, z); };
+      const hideN = (id, label, kind, p, exitP, lookP, yaw) => { if (HMAX.n >= 70) return; HMAX.n++; hide(id, label, kind, p, exitP, lookP, yaw); };
+      W.manq = [];
+      W.hyBlocks = blocks; blocks.forEach((kind, bi) => { const x0 = -62 + bi * 31.5, x1 = x0 + 29, cx = (x0 + x1) / 2, z0 = -42.5, z1 = 6;
+        if (kind === 'fruits') { bigSign('FRUITS & LÉGUMES', cx, -14, '#2f6a2a');
+          SK.bakery(cx, -41.2, 0, 10); solid(cx - 5.1, -41.8, cx + 5.1, -40.6, 1.0, null); solid(cx - 5.1, -43, cx + 5.1, -42.3, 2.3, null); bigSign('BOULANGERIE', cx, -37.5, '#7a4a1c');
+          for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) { if (R() < 0.12) continue; const x = x0 + 5 + c * 9.5 + R() * 1.2, z = -31 + r * 8.5 + R() * 1.2, ry = (R() - 0.5) * 0.25 + (R() < 0.5 ? Math.PI : 0), w = 2.4 + R() * 1.2; SK.stall(x, z, ry, w); solid(x - w / 2, z - 0.65, x + w / 2, z + 0.65, 1.0, null);
+            if (R() < 0.3) { SK.scale(x + w / 2 + 0.5, z, ry); circ(x + w / 2 + 0.5, z, 0.25, false); } if (R() < 0.18) hideN('etal' + r + c, 'sous un étal', 'under', [x, 0.35, z], [x, z + 1.6], [x, z + 1.5], 0); if (R() < 0.5) sp(x, 0.02, z + 1.4, 'fruits'); }
+          for (let i = 0; i < 10; i++) { const x = x0 + 2 + R() * 25, z = -36 + R() * 40; if (!W.blocked(x, z, 0.6)) PK.crate(x, z, R() * 3, 0.42); } }
+        else if (kind === 'epicerie') { bigSign(R() < 0.5 ? 'ÉPICERIE' : 'ÉPICERIE · BOISSONS', cx, -16, '#c8202a');
+          let n = 1; for (let x = x0 + 2.5; x <= x1 - 1; x += 4.6) { for (const [za, zb] of [[-41, -19], [-15.5, 4]]) { let z = za; while (z < zb - 3) { const L = Math.min(zb - z, 6 + R() * 6), z2 = z + L;
+                if (R() < 0.86) { solid(x - 0.7, z, x + 0.7, z2, 2.7, null); PK.gondola(x, (z + z2) / 2, 0, L, { h: 2.7, empty: 0.06 + R() * 0.4 }); if (R() < 0.3) sp(x + 1.3, 0.02, z + R() * L, 'rayons'); }
+                else { PK.gondola(x + 0.9, (z + z2) / 2, 0, L - 0.5, { h: 2.7, empty: 0.5, tilt: -1.25 }); W.obs.push({ x0: x - 0.6, z0: z + 0.3, x1: x + 2.6, z1: z2 - 0.3, h: 1.0, tall: false }); for (let k = 0; k < 8; k++) PK.crate(x + 1 + R() * 1.6, z + R() * L, R() * 3, 0.22 + R() * 0.12); }
+                z = z2 + (R() < 0.25 ? 2.6 : 0.01); } }
+            if (R() < 0.75) { SK.promo(x, 5.6, R() * 0.3, pick(['-50 %', '-30 %', '2 + 1', '1 €'])); circ(x, 5.6, 0.75, false); }
+            add(boxG(0.02, 1.2, 0.02), M.dark, x + 2.3, 6.4, -17.2); sign([['ALLÉE ' + (n++), 30]], '#1b2a4a', '#ffffff', 1.4, 0.36, x + 2.3, 5.6, -17.2, Math.PI / 2); } }
+        else if (kind === 'froid') { bigSign('BOUCHERIE', cx, -38.5, '#8f1418'); bigSign('SURGELÉS · FRAIS', cx, -12, '#1e4f7a');
+          SK.butcher(cx, -40.9, 0, 12); solid(cx - 6.2, -41.5, cx + 6.2, -40.3, 1.5, null); solid(cx - 6.2, -43, cx + 6.2, -41.8, 2.6, null);
+          for (const zr of [-30, -14, 0]) { const L = 22 - R() * 4; SK.fridges(cx - 0.5, zr - 0.5, Math.PI, L, R() < 0.5); SK.fridges(cx - 0.5, zr + 0.5, 0, L, R() < 0.5); solid(cx - 0.5 - L / 2, zr - 1.0, cx - 0.5 + L / 2, zr + 1.0, 2.3, null); if (R() < 0.6) sp(cx + L / 2 + 1, 0.02, zr, 'froid'); }
+          for (let i = 0; i < 5; i++) { const x = x0 + 3 + i * 5.6, z = -22; PK.freezer(x, z, 0, 3.2); W.obs.push({ x0: x - 0.55, z0: z - 1.6, x1: x + 0.55, z1: z + 1.6, h: 0.95, tall: false }); if (i % 2 === 0) hideN('bac' + i, 'dans un bac de surgelés', 'pipe', [x, 0.5, z], [x + 1.4, z], [x + 1.3, z], -Math.PI / 2); }
+          for (const zz of [-7, 7 - 14]) { if (R() < 0.5) sp(x0 + 2, 0.02, zz, 'froid'); } }
+        else { bigSign('TEXTILE', cx, -30, '#6a2a5a'); bigSign('TÉLÉ · HI-FI · ÉLECTROMÉNAGER', cx, -4, '#2a2a2a');
+          for (let i = 0; i < 14; i++) { const x = x0 + 3 + (i % 5) * 5.6 + R() * 1.5, z = -40 + ((i / 5) | 0) * 7.5 + R() * 2; if (W.obs.some(o => x > o.x0 - 1 && x < o.x1 + 1 && z > o.z0 - 1 && z < o.z1 + 1)) continue; if (i % 3 === 1) W.manq.push({ x, z, yaw: R() * 6, kind: R() < 0.3 ? 'grand' : 'mannequin' }); else { PK.rack(x, z, R() * 0.6, 2.0); circ(x, z, 0.9, false); if (R() < 0.3) sp(x + 1.2, 0.02, z, 'textile'); } }
+          SK.tvWall(x1 - 0.5, -6, -Math.PI / 2, 18); solid(x1 - 1, -15, x1, 3, 2.6, null);
+          for (let i = 0; i < 3; i++) { const z = -11 + i * 6; for (let k = 0; k < 4; k++) { PK.washer(x0 + 4 + k * 1.0, z, Math.PI / 2); } solid(x0 + 3.5, z - 0.4, x0 + 7.5, z + 0.4, 0.9, null); for (let k = 0; k < 3; k++) { const bx2 = x0 + 12 + R() * 8, bz = z + R() * 3; SK.promo(bx2, bz, R() * 3, pick(['-40 %', '99 €', 'LIQUIDATION'])); circ(bx2, bz, 0.75, false); } if (R() < 0.6) sp(x0 + 9, 0.02, z + 2, 'electro'); }
+          hideN('tv', 'derrière les cartons de télés', 'crouch', [x1 - 2.2, 0.4, 2], [x1 - 3.4, 2], [x1 - 3.3, 2], Math.PI / 2); } });
+      // l'allée centrale : palettes de promo, un barrage de caddies emmêlés
+      for (let i = 0; i < 7; i++) { const x = -54 + i * 18 + R() * 6, z = 10 + R() * 3; if (W.blocked(x, z, 1)) continue; SK.promo(x, z, R() * 3, pick(['-50 %', 'FÊTE DES PÈRES', '3 POUR 2', 'RENTRÉE'])); circ(x, z, 0.75, false); }
+      { const x = -20 + R() * 40; for (let k = 0; k < 7; k++) { const cx = x + (R() - 0.5) * 3, cz = 12 + (R() - 0.5) * 2; PK.cart(cx, cz, R() * 6, { fall: R() < 0.5 }); circ(cx, cz, 0.45, false); } }
+      // la ligne de caisses : numéros lumineux, tapis, présentoirs à bonbons ; des caddies restés dans les files
+      for (let i = 0; i < 14; i++) { const x = -42 + i * 6.4; W.obs.push({ x0: x - 0.5, z0: 20.8, x1: x + 0.5, z1: 23.2, h: 1.0, tall: false }); PK.checkout(x, 22, Math.PI); SK.laneSign(x - 0.35, 20.6, i + 1); SK.candy(x + 0.95, 20.3, Math.PI); circ(x + 0.95, 20.3, 0.35, false);
+        if (i % 3 === 1) hideN('caisse' + i, 'sous la caisse ' + (i + 1), 'under', [x, 0.42, 22], [x + 1.6, 22], [x + 1.5, 22], -Math.PI / 2); if (R() < 0.35) { PK.cart(x + 1.7, 18.5 - R() * 2, Math.PI + (R() - 0.5) * 0.5, { fall: R() < 0.15 }); } if (i % 2 === 0) sp(x + 1.4, 0.02, 25, 'caisses'); }
+      SK.welcome(-55, 25, Math.PI); solid(-58, 24, -52, 26, 1.1, null); hideN('accueil', 'derrière l\'accueil', 'crouch', [-55, 0.4, 24.7], [-55, 21.8], [-55, 22], Math.PI);
+      { const x0 = 49; for (let k = 0; k < 9; k++) PK.cart(x0 + k * 0.42, 25, Math.PI / 2); solid(x0 - 0.5, 24.5, x0 + 4, 25.5, 1.0, null); sign([['CHARIOTS', 36]], '#c8202a', '#ffffff', 1.6, 0.4, x0 + 1.8, 2.6, 25.6, Math.PI); }
+      // ce qui traîne : caddies, palettes, tickets, verre, et des taches qui ne sont pas du jus
+      for (let i = 0; i < 18; i++) { const x = -60 + R() * 120, z = HB.z0 + 2 + R() * (HB.z1 - HB.z0 - 4); if (W.blocked(x, z, 0.8)) continue; PK.cart(x, z, R() * 6, { fall: R() < 0.3 }); circ(x, z, 0.45, false); }
+      for (let i = 0; i < 18; i++) { const x = -60 + R() * 120, z = HB.z0 + 2 + R() * (HB.z1 - HB.z0 - 4); if (W.blocked(x, z, 0.9)) continue; const k = R(); if (k < 0.3) { PK.pallet(x, z, R() * 3, {}); circ(x, z, 0.7, false); } else if (k < 0.65) PK.papers(x, z, 6, 1.2); else if (k < 0.85) PK.shards(x, z); else PK.suitcase(x, z, R() * 6, R() < 0.5); }
+      for (let i = 0; i < 24; i++) { const x = -60 + R() * 120, z = -40 + R() * 66; if (W.blocked(x, z, 0.5)) continue; sp(x, 0.02, z, 'rayons'); }
       // bandes nord (réserve, chambres froides, bureaux) et sud (galerie marchande)
       // sorties : de toutes sortes (issues de secours, porte du personnel, rideau de quai, panneau vissé, trappe du vide sanitaire, échelle du toit), tirées avant les meubles
       const ent0 = Ls.cors.find(c => c.z1 > SB.z1 - E) || { x0: -2, x1: 2 }, st0 = { x: (ent0.x0 + ent0.x1) / 2, z: SB.z1 - 3 };
       for (const rm of Ln.rooms) rm.exitKinds = ['quai', 'service', 'breche']; for (const rm of Ls.rooms) rm.exitKinds = ['service', 'breche'];
-      const exC = H.chooseExits(K, [Ln, Ls], { start: st0, n: 8, minD: 22, caps: { porte: 3, room: 3, trappe: 1 + (R() < 0.5 ? 1 : 0), echelle: 1 }, roomKinds: ['quai', 'service', 'breche'], extra: sideEx });
-      const NN = ['réserve', 'chambre froide', 'bureau', 'vestiaires', 'toilettes', 'local technique', 'réserve'], SN = ['boutique de vêtements', 'pharmacie', 'tabac-presse', 'salon de coiffure', 'restaurant', 'bijouterie', 'pressing'];
+      const exC = H.chooseExits(K, [Ln, Ls], { start: st0, n: 8, minD: 18, caps: { porte: 3, room: 3, trappe: 1 + (R() < 0.5 ? 1 : 0), echelle: 1 }, roomKinds: ['quai', 'service', 'breche'], extra: sideEx });
+      /* les pièces du fond tirées comme un jeu de cartes : chaque type revient le moins possible (plus six chambres froides d'affilée) */
+      const deck = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } let k = 0; return () => a[k++ % a.length]; };
+      const NN = deck(['réserve', 'chambre froide', 'vestiaires', 'toilettes', 'bureau', 'salle de pause', 'local poubelles', 'fournil', 'atelier', 'réserve', 'chambre froide', 'archives']), SN = deck(['boutique de vêtements', 'pharmacie', 'tabac-presse', 'salon de coiffure', 'restaurant', 'bijouterie', 'pressing', 'magasin de jouets', 'cordonnerie']);
       /* deux pièces du fond ont un rôle (quests.js) : le local technique et son tableau général, le PC sécurité ; jamais la pièce du repaire */
       { const dS = r => Math.hypot(r.cx - st0.x, r.cz - st0.z), lr0 = Ln.rooms.slice().sort((a, b) => dS(b) - dS(a))[0], ok = Ln.rooms.filter(r => r !== lr0 && r.w >= 4.2 && r.d >= 4.2).sort((a, b) => a.cx - b.cx);
-        if (ok.length >= 2) { const tg = ok[(ok.length * 0.3) | 0], pc = ok.filter(r => r !== tg).sort((a, b) => Math.abs(b.cx - tg.cx) - Math.abs(a.cx - tg.cx))[0]; tg.force = 'local technique'; tg.tgbt = true; pc.force = 'PC sécurité'; } }
-      for (const [L, names] of [[Ln, NN], [Ls, SN]]) for (const rm of L.rooms) { rm.type = names[(R() * names.length) | 0]; if (rm.force) rm.type = rm.force; rm.label = (rm.type === 'réserve' || rm.type === 'chambre froide' || rm.type === 'pharmacie' || rm.type === 'bijouterie' ? 'la ' : rm.type === 'toilettes' || rm.type === 'vestiaires' ? 'les ' : 'le ') + rm.type; if (rm.type === 'boutique de vêtements') rm.label = 'la boutique de vêtements';
+        if (ok.length >= 2) { const tg = ok[(ok.length * 0.3) | 0], pc = ok.filter(r => r !== tg).sort((a, b) => Math.abs(b.cx - tg.cx) - Math.abs(a.cx - tg.cx))[0]; tg.force = 'local technique'; tg.tgbt = true; pc.force = 'PC sécurité'; }
+        lr0.force = 'chambre froide'; const big = Ln.rooms.filter(r => !r.force).sort((a, b) => b.w * b.d - a.w * a.d)[0]; if (big) big.force = 'réserve'; /* le repaire est une chambre froide ; la plus grande pièce, la réserve */ }
+      for (const [L, names] of [[Ln, NN], [Ls, SN]]) for (const rm of L.rooms) { R(); rm.type = rm.force || names(); rm.label = (['réserve', 'chambre froide', 'pharmacie', 'bijouterie', 'salle de pause', 'boutique de vêtements', 'cordonnerie'].includes(rm.type) ? 'la ' : ['toilettes', 'vestiaires', 'archives'].includes(rm.type) ? 'les ' : 'le ') + rm.type;
         rm.B = rm.z1 <= HB.z0 + 0.1 ? NB : SB; H.furnishHyper(K, rm, PK, HMAX, rm.B === NB ? 3.6 : 4.2); }
       H.doorFrames(K, Ln.rooms.concat(Ls.rooms), PK, 3.6);
       // portes d'entrée principales (chaînées) au sud de la galerie
       { const x = (Ls.cors.find(c => c.z1 > SB.z1 - E) || { x0: -2, x1: 2 }), cx = (x.x0 + x.x1) / 2; add(boxG(3.4, 2.6, 0.1), M.glass, cx, 1.3, SB.z1 - 0.2); add(new THREE.TorusGeometry(0.2, 0.05, 6, 10), M.steel, cx, 1.2, SB.z1 - 0.3); W.start = { x: cx, z: SB.z1 - 3, yaw: 0 }; W.slamAt = { x: cx, z: SB.z1 - 0.5 };
         sign([['HYPER AZUR', 60]], '#c8202a', '#ffffff', 3, 0.7, cx, 3.6, SB.z1 - 0.25, Math.PI); }
-      const rooms = Ln.rooms.concat(Ls.rooms); W.exits = []; { const XK = H.exitKit(K, PK, { theme: 'hyper', h: 3.6, B: { x0: -104, z0: -80, x1: 104, z1: 74 } });
-        for (const e of exC) { e.theme = 'hyper'; const hh = e.z < HB.z0 ? 3.6 : e.z > HB.z1 ? 4.2 : 7, p = e.kind === 'porte' ? exitDoor(K, e, Math.min(hh, 3.4)) : (e.kind === 'echelle' ? H.exitKit(K, PK, { theme: 'hyper', h: hh, B: { x0: -104, z0: -80, x1: 104, z1: 74 } }) : XK)[e.kind](e), info = H.exitInfo('hyper', e.kind, R), inHall = e.z > HB.z0 && e.z < HB.z1;
+      const rooms = Ln.rooms.concat(Ls.rooms); W.exits = []; { const XK = H.exitKit(K, PK, { theme: 'hyper', h: 3.6, B: { x0: -64, z0: -62, x1: 64, z1: 52 } });
+        for (const e of exC) { e.theme = 'hyper'; const hh = e.z < HB.z0 ? 3.6 : e.z > HB.z1 ? 4.2 : 7, p = e.kind === 'porte' ? exitDoor(K, e, Math.min(hh, 3.4)) : (e.kind === 'echelle' ? H.exitKit(K, PK, { theme: 'hyper', h: hh, B: { x0: -64, z0: -62, x1: 64, z1: 52 } }) : XK)[e.kind](e), info = H.exitInfo('hyper', e.kind, R), inHall = e.z > HB.z0 && e.z < HB.z1;
           const where = e.kind === 'porte' && inHall ? 'issue de secours, mur ' + (e.x < 0 ? 'ouest' : 'est') + ' du magasin' : (e.z < HB.z0 ? 'au fond, ' : 'dans la galerie, ') + whereX(e.z < HB.z0 ? NB : SB, e, e.rm, nearRoom(rooms, e.x, e.z), true);
           W.exits.push(Object.assign(info, { x: p.x, z: p.z, iy: p.iy, ir: p.ir, ox: p.ox, oz: p.oz, oyaw: p.oyaw, gap: !!p.gap, fx: e.x, fz: e.z, where })); }
         Ln.placeWindows(q => exC.some(e => e.ws === q)); Ls.placeWindows(q => exC.some(e => e.ws === q)); }
       // repaire : la chambre froide la plus éloignée (ou la pièce du fond la plus loin)
       const lr = Ln.rooms.slice().sort((a, b) => Math.hypot(b.cx - W.start.x, b.cz - W.start.z) - Math.hypot(a.cx - W.start.x, a.cz - W.start.z))[0]; W.lair = { x: lr.cx, z: lr.cz };
-      W.rooms = rooms; K.ground(-170, -150, 170, 150, M.road, 8, -0.02); K.treeRing(0, 0, 160, 135, 0, 90, 20); H.scatter(K, HB, 'in', 7); W.menuCam = { x: 0, z: 0, rx: 30, rz: 20, y: 3.5 };
-      W.zones.push({ id: 'hyper', x0: -104, z0: -80, x1: 104, z1: 74, dark: 0.85, surf: 'concrete' });
+      W.rooms = rooms; K.ground(-120, -110, 120, 120, M.road, 8, -0.02); K.treeRing(0, 5, 112, 104, 0, 90, 20); H.scatter(K, HB, 'in', 7); W.menuCam = { x: 0, z: 0, rx: 30, rz: 20, y: 3.5 };
+      W.zones.push({ id: 'hyper', x0: -64, z0: -62, x1: 64, z1: 52, dark: 0.85, surf: 'concrete' });
       // ---------- dehors : bardage du bâtiment (ouvert aux sorties), enseigne, parking, lampadaires, voitures et caddies abandonnés ----------
-      { const RD = K.RD, X0 = -104.6, X1 = 104.6, Z0 = -80.6, Z1 = 74.6, HT = 7.6, gaps = (side) => W.exits.filter(e => e.gap && (side === 's' ? Math.abs(e.z - 74) < 4 : side === 'n' ? Math.abs(e.z + 80) < 4 : side === 'w' ? Math.abs(e.x + 104) < 4 : Math.abs(e.x - 104) < 4)).map(e => side === 's' || side === 'n' ? e.x : e.z);
+      { const RD = K.RD, X0 = -64.6, X1 = 64.6, Z0 = -62.6, Z1 = 52.6, HT = 7.6, gaps = (side) => W.exits.filter(e => e.gap && (side === 's' ? Math.abs(e.z - 52) < 4 : side === 'n' ? Math.abs(e.z + 62) < 4 : side === 'w' ? Math.abs(e.x + 64) < 4 : Math.abs(e.x - 64) < 4)).map(e => side === 's' || side === 'n' ? e.x : e.z);
         const EX = new Map(), push = (m, g) => { let l = EX.get(m); if (!l) EX.set(m, l = []); l.push(g); };
         const facade = (side) => { const alongX = side === 's' || side === 'n', a0 = alongX ? X0 : Z0, a1 = alongX ? X1 : Z1, c = side === 's' ? Z1 : side === 'n' ? Z0 : side === 'w' ? X0 : X1, G = gaps(side).map(g => [g - 1.5, g + 1.5]); if (side === 's') G.push([W.start.x - 2.2, W.start.x + 2.2]); G.sort((a, b) => a[0] - b[0]);
           const piece = (p, q, y0, y1, m, t) => { if (q - p < 0.05) return; const L = q - p, h = y1 - y0; t = t || 0.1; const g = boxG(alongX ? L : t, h, alongX ? t : L); g.translate(alongX ? (p + q) / 2 : c, y0 + h / 2, alongX ? c : (p + q) / 2); push(m, g); };
@@ -4666,11 +4708,11 @@ H.AU = (function () {
         PK.merged(() => { for (const sd of ['s', 'n', 'w', 'e']) facade(sd); for (const z of [HB.z0, HB.z1]) { const g = boxG(HB.x1 - HB.x0, 2.8, 0.3); g.translate(0, 5.6, z); push(M.concrete, g); } // au-dessus des bandes basses : plus de ciel entre les plafonds
         { const t = H.signTex([['HYPER AZUR', 64]], '#c8202a', '#ffffff', 1400, 260), m = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.6), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: 0x200404 })); m.position.set(W.start.x, 5.2, Z1 + 0.08); K.root.add(m);
           PK.at(W.start.x, 0, Z1, 0); PK.part(PK.bx(9, 0.25, 3.2), PK.PM.steel, 0, 3.35, 1.6); for (const sx of [-4.3, 4.3]) PK.part(PK.cyl(0.09, 0.09, 3.3, 8), PK.PM.steel, sx, 1.65, 3.0); } /* l'auvent de l'entrée */
-        const parkL = new THREE.MeshStandardMaterial({ color: 0xb8b4a8, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 }); for (let row = 0; row < 3; row++) { const zr = 92 + row * 16; for (let xx = -90; xx <= 90; xx += 2.6) { if (RD() < 0.12) continue; const g = new THREE.PlaneGeometry(0.1, 5); g.rotateX(-Math.PI / 2); g.translate(xx, 0.005, zr); push(parkL, g); } }
-        for (let xx = -80; xx <= 80; xx += 32) for (const zz of [100, 116]) { PK.yardLamp(xx, zz, (zz > 108 ? Math.PI : 0), 9); circ(xx, zz, 0.2, false); }
+        const parkL = new THREE.MeshStandardMaterial({ color: 0xb8b4a8, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 }); for (let row = 0; row < 3; row++) { const zr = 70 + row * 16; for (let xx = -56; xx <= 56; xx += 2.6) { if (RD() < 0.12) continue; const g = new THREE.PlaneGeometry(0.1, 5); g.rotateX(-Math.PI / 2); g.translate(xx, 0.005, zr); push(parkL, g); } }
+        for (let xx = -48; xx <= 48; xx += 32) for (const zz of [78, 94]) { PK.yardLamp(xx, zz, (zz > 86 ? Math.PI : 0), 9); circ(xx, zz, 0.2, false); }
         const away = (x, z, r) => W.exits.every(e => Math.hypot(e.x - x, e.z - z) > r) && Math.hypot(W.start.x - x, Z1 - z) > r;
-        const cols = [PK.PM.enamelB, PK.PM.enamelG, PK.PM.enamel, PK.PM.plasticR]; for (let i = 0; i < 9; i++) { const x = -86 + RD() * 172, z = 88 + RD() * 36; if (!away(x, z, 10)) continue; PK.citadine(x, z, Math.PI / 2 + (RD() - 0.5) * 0.4, cols[(RD() * cols.length) | 0], RD() < 0.6); solid(x - 0.9, z - 1.95, x + 0.9, z + 1.95, 1.4, null); }
-        for (let i = 0; i < 16; i++) { const x = -90 + RD() * 180, z = 80 + RD() * 40; if (!away(x, z, 6)) continue; PK.cart(x, z, RD() * 6, { fall: RD() < 0.3 }); } }, EX);
+        const cols = [PK.PM.enamelB, PK.PM.enamelG, PK.PM.enamel, PK.PM.plasticR]; for (let i = 0; i < 9; i++) { const x = -54 + RD() * 108, z = 66 + RD() * 36; if (!away(x, z, 10)) continue; PK.citadine(x, z, Math.PI / 2 + (RD() - 0.5) * 0.4, cols[(RD() * cols.length) | 0], RD() < 0.6); solid(x - 0.9, z - 1.95, x + 0.9, z + 1.95, 1.4, null); }
+        for (let i = 0; i < 16; i++) { const x = -56 + RD() * 112, z = 58 + RD() * 40; if (!away(x, z, 6)) continue; PK.cart(x, z, RD() * 6, { fall: RD() < 0.3 }); } }, EX);
         H.groundCover(K, { x0: -150, z0: -140, x1: 150, z1: 140, dens: 0.05, mix: [0.8, 0.1, 0.05, 0.05], seed: 99, ok: (x, z) => !(x > -105 && x < 105 && z > -81 && z < 75) }); }
     }
   };
@@ -6387,6 +6429,11 @@ H.NET = (function () {
     { id: 'fauteuil', map: ['sanatorium'], x: 0, z: 0, r: 999, cond: () => G.time > 25 && chance(), run: () => { for (let i = 0; i < 6; i++) setTimeout(() => H.AU.creak({ x: me().x + 6 - i * 2, y: 0.5, z: me().z + 5 }, 0.5), i * 380); H.subtitle('Un grincement de roues, dans la pièce d\'à côté.', 3); } },
     { id: 'interphone', map: ['sanatorium', 'hypermarche'], x: 0, z: 0, r: 999, cond: () => G.time > 40 && chance(), run: () => { H.AU.static(null, 2.2); setTimeout(() => H.AU.whisper(G.map === 'hypermarche' ? 'le magasin va fermer ses portes' : 'le docteur est demandé en salle d\'opération'), 600); H.subtitle(G.map === 'hypermarche' ? '« …le magasin va fermer ses portes… »' : '« …le docteur est demandé en salle d\'opération… »', 4); scared(0.4); } },
     { id: 'neons', map: ['sanatorium', 'hypermarche'], x: 0, z: 0, r: 999, cond: () => monFar(20) && G.time > 60 && chance(), run: () => { for (const l of W().lamps) l.dead = 7; H.AU.low(); setTimeout(() => H.AU.wetBreath({ x: me().x + 2, y: 1.5, z: me().z - 2 }, 1.2), 1600); scared(0.5); } },
+    // Hyper Azur : chaque rayon a ses bruits ; tirés au hasard, jamais au même endroit
+    { id: 'rayonTombe', map: ['hypermarche'], x: 0, z: 0, r: 999, cond: () => G.time > 45 && chance(), run: () => { const a = Math.random() * 6.3, d = 9 + Math.random() * 10, p = { x: me().x + Math.cos(a) * d, y: 1.2, z: me().z + Math.sin(a) * d }; H.AU.bang(p, 1.1); setTimeout(() => H.AU.metal(p, 0.8), 180); for (let i = 0; i < 6; i++) setTimeout(() => H.AU.knock({ x: p.x + (Math.random() - 0.5) * 3, y: 0.2, z: p.z + (Math.random() - 0.5) * 3 }, 0.35), 300 + i * 120 + Math.random() * 90); if (G.host || G.mode === 'solo') H.makeNoise(p.x, p.z, 40, 'rayon'); H.subtitle('Tout un rayon s\'effondre, quelque part derrière les gondoles.', 3); scared(0.5); } },
+    { id: 'annonceNom', map: ['hypermarche'], x: 0, z: 0, r: 999, cond: () => G.time > 90 && chance(), run: () => { const n = 1 + ((Math.random() * 14) | 0); H.AU.static(null, 1.6); setTimeout(() => H.AU.whisper((me().name || 'client') + ', caisse ' + n), 500); H.subtitle('« ' + (me().name || 'Le client') + ' est attendu en caisse ' + n + '. ' + (me().name || 'Le client') + '… »', 4.5); scared(0.5); } },
+    { id: 'hachoir', map: ['hypermarche'], x: 0, z: 0, r: 999, cond: () => monFar(26) && G.time > 60 && chance(), run: () => { const a = Math.random() * 6.3, p = { x: me().x + Math.cos(a) * 14, y: 1.1, z: me().z + Math.sin(a) * 14 }; for (let i = 0; i < 7; i++) setTimeout(() => H.AU.knock(p, 0.9 - i * 0.07), i * (420 + Math.random() * 160)); setTimeout(() => H.subtitle('Un hachoir, sur un billot. Régulier. Puis plus rien.', 3), 1200); scared(0.4); } },
+    { id: 'vitrines', map: ['hypermarche'], x: 0, z: 0, r: 999, cond: () => G.time > 50 && chance(), run: () => { const f = { x: -Math.sin(me().yaw), z: -Math.cos(me().yaw) }; for (let i = 0; i < 5; i++) setTimeout(() => H.AU.door({ x: me().x - f.x * (4 + i * 3), y: 1.1, z: me().z - f.z * (4 + i * 3) }, 0.7), i * 280); setTimeout(() => { H.AU.stinger(0.7); scared(0.7); }, 1500); H.subtitle('Derrière toi, les portes des vitrines claquent, une à une. Jusqu\'à la dernière.', 3.5); } },
     { id: 'caddie', map: ['hypermarche'], x: 0, z: 0, r: 999, cond: () => G.time > 30 && chance(), run: () => { const p = { x: me().x + 12, y: 0.5, z: me().z }; H.AU.drag(p, 0.6); setTimeout(() => H.AU.metal(p, 0.7), 900); H.subtitle('Un caddie roule tout seul, quelque part dans les rayons.', 3); } },
     { id: 'lumiere', map: ['foret'], x: 0, z: 0, r: 999, cond: () => G.time > 40 && chance(), run: () => { const a = Math.random() * 6.3, x = me().x + Math.cos(a) * 30, z = me().z + Math.sin(a) * 30; const L = new THREE.PointLight(0xfff0d0, 6, 16); L.position.set(x, 1.5, z); G.scene.add(L); let k = 0; const blink = () => { L.intensity = k % 2 ? 0 : 6; if (++k < 8) setTimeout(blink, 300 + Math.random() * 400); else G.scene.remove(L); }; blink(); H.AU.whisper('il y a quelqu\'un'); H.subtitle('Une lampe, entre les arbres. « Il y a quelqu\'un ? »', 3.5); } },
     { id: 'pleurs', map: ['foret'], x: 0, z: 0, r: 999, cond: () => G.time > 70 && chance(), run: () => { H.AU.wail({ x: me().x - 25, y: 1, z: me().z + 20 }, 0.7); H.subtitle('Quelqu\'un pleure, loin dans le brouillard.', 3); } },
@@ -6893,8 +6940,8 @@ H.NET = (function () {
     reset(w) { const t = w.inter.tgbt; if (t) t.set(0, false); const p = w.inter.pc; if (p) p.set(false); },
     prog() { const q = G.OB.q; return q.fus * 0.2 + (q.power ? 0.35 : 0) + (G.OB.found ? 0.25 : 0); },
     setup(w, OB, take) { const T = w.inter.tgbt, P = w.inter.pc, far = (p, o, d) => !o || Math.hypot(p.x - o.x, p.z - o.z) > d;
-      const s1 = take(p => far(p, T, 32) && far(p, P, 12) && p.z < -60, p => far(p, T, 24)); if (s1) H.spawnItem({ id: 'qf0', kind: 'fusible', x: s1.x, y: s1.y, z: s1.z });
-      const s2 = take(p => far(p, T, 32) && (!s1 || Math.hypot(p.x - s1.x, p.z - s1.z) > 55) && p.z > -56, p => far(p, T, 24)); if (s2) H.spawnItem({ id: 'qf1', kind: 'fusible', x: s2.x, y: s2.y, z: s2.z });
+      const s1 = take(p => far(p, T, 26) && far(p, P, 12) && p.z < -44.5, p => far(p, T, 24)); if (s1) H.spawnItem({ id: 'qf0', kind: 'fusible', x: s1.x, y: s1.y, z: s1.z });
+      const s2 = take(p => far(p, T, 26) && (!s1 || Math.hypot(p.x - s1.x, p.z - s1.z) > 45) && p.z > -42, p => far(p, T, 24)); if (s2) H.spawnItem({ id: 'qf1', kind: 'fusible', x: s2.x, y: s2.y, z: s2.z });
       OB.known.tgbt = 1; if (!T) OB.q.power = true; /* tableau introuvable (pièce trop petite) : on ne bloque jamais une partie */
       if (T) G.inters.push({ x: T.ix, z: T.iz, y: 1.2, r: 1.9, get hold() { return G.OB.q.fus >= 2 ? 3 : 1.6; },
         label: () => { const q = G.OB.q; if (q.power) return 'Tableau général : sous tension'; if (holding('fusible') && q.fus < 2) return 'Remettre le fusible (' + (q.fus + 1) + '/2)'; if (q.fus >= 2) return 'Remettre le courant'; return 'Tableau général : il manque ' + (2 - q.fus) + ' fusible' + (q.fus ? '' : 's'); },
@@ -7087,6 +7134,82 @@ H.NET = (function () {
     W.inter.tour.set(0, 0, false); };
 })();
 
+/* Hyper Azur : les meubles qui font un vrai magasin (et un magasin qui a mal fini).
+   Étals de fruits et légumes pourris, comptoir de boucherie et carcasses pendues, vitrines réfrigérées, mur de télés,
+   palettiers de la réserve, caisses avec leurs numéros, présentoirs à bonbons, têtes de gondole « PROMO », boulangerie, accueil.
+   Chaque fonction pose ses pièces avec le kit de meubles (fusionnées par matière à la fin) : coordonnées locales, face avant vers +z. */
+(function () {
+  const M = {}; const std = (c, r, m, e) => new THREE.MeshStandardMaterial({ color: c, roughness: r == null ? 0.7 : r, metalness: m || 0, emissive: e || 0 });
+  const mats = () => { if (M.ok) return M; M.ok = 1;
+    M.apple = std(0x6e1712, 0.5); M.orange = std(0x9a4a10, 0.6); M.lemon = std(0x8c7a1c, 0.6); M.cabbage = std(0x3e5528, 0.75); M.aub = std(0x24122a, 0.35); M.potato = std(0x5e4630, 0.95); M.rot = std(0x2a2416, 0.95); M.mold = std(0x5a6a4a, 1);
+    M.bread = std(0x7a5126, 0.85); M.breadD = std(0x3e2a16, 0.9); M.rackO = std(0xb4561a, 0.55, 0.3); M.rackB = std(0x2a3e66, 0.5, 0.4); M.wrap = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.35, depthWrite: false });
+    M.slate = std(0x15171a, 0.9); M.lane = std(0xe8e4d6, 0.5, 0, 0x2a2618); M.meat = std(0x5c1612, 0.42); M.fat = std(0xb9a98e, 0.55); M.ribs = std(0xd8ccb4, 0.6);
+    { const c = document.createElement('canvas'); c.width = 96; c.height = 64; const x = c.getContext('2d'), d = x.createImageData(96, 64); for (let i = 0; i < d.data.length; i += 4) { const v = 30 + Math.random() * 150 * (((i / 384) | 0) % 3 ? 1 : 0.6); d.data[i] = v * 0.85; d.data[i + 1] = v * 0.95; d.data[i + 2] = v; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; M.screenOn = new THREE.MeshBasicMaterial({ map: t, color: 0x8a96a0 }); } M.screenOff = std(0x07080a, 0.15, 0.3); M.redSign = std(0x8f1418, 0.6, 0, 0x2a0405);
+    return M; };
+  const texCache = {}; const tex = (k, lines, bg, fg, w, h) => texCache[k] || (texCache[k] = new THREE.MeshStandardMaterial({ map: H.signTex(lines, bg, fg, w, h), roughness: 0.6, side: THREE.DoubleSide }));
+  H.storeKit = function (P) { const { at: at0, part, rbox, bx, cyl, sph, tor, plane, tube, PM } = P, X = mats(), S = {};
+    /* le hasard des détails (fruits pourris, portes ouvertes, cartons) : tiré de la position de l'objet, jamais du hasard du plan.
+       Ainsi le plan reste identique chez tous les joueurs, et les détails aussi. */
+    let sd = 1; const rnd = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const rr = (a, b) => a + rnd() * (b - a), pick = a => a[(rnd() * a.length) | 0];
+    const at = (x, y, z, ry, rx, rz) => { sd = (Math.round(x * 37) * 73856093) ^ (Math.round(z * 37) * 19349663) ^ 0x2545; at0(x, y, z, ry, rx, rz); };
+    // ---------- étal de fruits et légumes : table en pente, cagettes, une moitié qui a pourri ----------
+    S.stall = (x, z, ry, w) => { w = w || 2.4; at(x, 0, z, ry); P.small(false); part(rbox(w, 0.06, 1.2, 0.01), PM.woodL, 0, 0.82, 0, -0.22, 0, 0); for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(bx(0.06, sz < 0 ? 0.95 : 0.7, 0.06), PM.woodV, sx * (w / 2 - 0.08), sz < 0 ? 0.47 : 0.35, sz * 0.5);
+      part(rbox(w + 0.1, 0.04, 0.1, 0.01), PM.woodV, 0, 0.62, 0.62); const kinds = [X.apple, X.orange, X.lemon, X.cabbage, X.aub, X.potato]; P.small(true);
+      for (let c = 0; c < Math.floor(w / 0.6); c++) { const cx = -w / 2 + 0.32 + c * 0.6, f = pick(kinds), rot = rnd() < 0.45, cz = -0.05;
+        part(bx(0.54, 0.16, 0.9), PM.woodL, cx, 0.95, cz, -0.22, 0, 0); for (const sx of [-0.27, 0.27]) part(bx(0.02, 0.2, 0.92), PM.woodV, cx + sx, 1.02, cz, -0.22, 0, 0); const r = f === X.cabbage ? 0.1 : f === X.aub ? 0.06 : 0.058, n = f === X.cabbage ? 8 : 22;
+        for (let i = 0; i < n; i++) { const lx = cx + rr(-0.22, 0.22), lz = cz + rr(-0.38, 0.38), ly = 1.0 + 0.22 * -lz * 0.5 + rnd() * 0.03; part(sph(r, 7, 5), rot && rnd() < 0.6 ? (rnd() < 0.5 ? X.rot : X.mold) : f, lx, ly, lz, 0, 0, 0, f === X.aub ? [1, 1, 2.2] : f === X.potato ? [1.2, 0.8, 1] : null); }
+        part(bx(0.22, 0.14, 0.01), X.slate, cx, 1.12, -0.48, -0.5, 0, 0); }
+      for (let i = 0; i < 5; i++) part(sph(0.04, 6, 4), rnd() < 0.5 ? X.rot : X.apple, rr(-w / 2, w / 2), 0.04, rr(0.6, 1.3)); P.small(false); };
+    // ---------- balance de primeur ----------
+    S.scale = (x, z, ry) => { at(x, 0, z, ry); part(cyl(0.05, 0.05, 1.0, 8), PM.chrome, 0, 0.5, 0); part(rbox(0.32, 0.12, 0.28, 0.02), PM.enamel, 0, 1.06, 0); part(cyl(0.16, 0.16, 0.02, 14), PM.chrome, 0, 1.13, 0); part(plane(0.16, 0.06), PM.emisB, 0, 1.08, 0.142); };
+    // ---------- boucherie : vitrine réfrigérée (verre incliné, plateaux de viande), crochets et carcasses derrière ----------
+    S.butcher = (x, z, ry, L) => { at(x, 0, z, ry); P.small(false); part(rbox(L, 0.85, 1.0, 0.03), PM.enamel, 0, 0.43, 0); part(rbox(L, 0.05, 1.0, 0.01), PM.chrome, 0, 0.88, 0); part(bx(L, 0.62, 0.01), PM.glass, 0, 1.22, 0.38, 0.45, 0, 0); part(bx(L, 0.01, 0.45), PM.glass, 0, 1.5, 0.0);
+      P.small(true); for (let px = -L / 2 + 0.3; px < L / 2 - 0.2; px += 0.42) { part(rbox(0.36, 0.03, 0.5, 0.01), PM.chrome, px, 0.92, 0.05); if (rnd() < 0.75) for (let k = 0; k < 3; k++) part(rbox(rr(0.08, 0.14), 0.04, rr(0.08, 0.16), 0.02), rnd() < 0.3 ? X.rot : PM.meat, px + rr(-0.1, 0.1), 0.96, 0.05 + rr(-0.15, 0.15), 0, rr(0, 3), 0);
+        part(bx(0.06, 0.04, 0.005), PM.labels, px, 0.97, 0.32, -0.6, 0, 0); } part(plane(L - 0.1, 0.05), PM.emisB, 0, 1.47, 0.2, Math.PI / 2, 0, 0); P.small(false);
+      part(cyl(0.025, 0.025, L, 6), PM.chrome, 0, 2.55, -1.1, 0, 0, Math.PI / 2); for (let px = -L / 2 + 0.6; px < L / 2; px += rr(0.7, 1.2)) S.carcassL(px, -1.1, rnd() < 0.3); };
+    S.carcassL = (lx, lz, empty) => { part(tor(0.05, 0.008, 4, 10, Math.PI * 1.4), PM.chrome, lx, 2.48, lz, 0, 0, Math.PI); part(cyl(0.006, 0.006, 0.3, 4), PM.chrome, lx, 2.32, lz); if (empty) return;
+      part(sph(0.3, 12, 10), X.fat, lx, 1.55, lz - 0.02, 0, 0, 0, [0.62, 1.75, 0.42]); part(sph(0.28, 12, 10), X.meat, lx, 1.55, lz + 0.03, 0, 0, 0, [0.55, 1.7, 0.33]); part(sph(0.2, 10, 8), X.meat, lx, 1.12, lz, 0, 0, 0, [0.7, 0.9, 0.55]);
+      for (let i = 0; i < 9; i++) part(cyl(0.011, 0.011, 0.26 - Math.abs(i - 4) * 0.02, 4), X.ribs, lx, 1.28 + i * 0.075, lz + 0.115, 0, 0, Math.PI / 2 + 0.15); part(cyl(0.025, 0.02, 0.55, 6), X.ribs, lx, 1.6, lz + 0.1);
+      for (const sx of [-0.06, 0.06]) part(cyl(0.035, 0.05, 0.42, 7), X.meat, lx + sx, 2.16, lz, 0, 0, sx * 2); part(cyl(0.02, 0.02, 0.1, 5), PM.chrome, lx, 2.38, lz); };
+    // carcasse seule (chambre froide) : coordonnées monde
+    S.carcass = (x, z, ry, ceil) => { at(x, 0, z, ry); part(cyl(0.006, 0.006, Math.max(0.1, ceil - 2.5), 4), PM.chrome, 0, (ceil + 2.5) / 2, 0); S.carcassL(0, 0, false); };
+    // ---------- vitrines réfrigérées verticales (portes en verre, rayons éclairés… ou plus) ----------
+    S.fridges = (x, z, ry, L, lit) => { at(x, 0, z, ry); P.small(false); part(bx(L, 0.06, 0.85), PM.enamel, 0, 2.17, 0); part(bx(L, 0.2, 0.85), PM.enamel, 0, 0.1, 0); part(bx(L, 2.2, 0.04), PM.enamel, 0, 1.1, -0.41); for (const sx of [-1, 1]) part(bx(0.05, 2.2, 0.85), PM.enamel, sx * L / 2, 1.1, 0); part(bx(L - 0.1, 1.95, 0.01), PM.black, 0, 1.15, -0.38);
+      part(bx(L, 0.18, 0.04), X.redSign, 0, 2.05, 0.44); P.small(true);
+      const n = Math.max(1, Math.round(L / 0.78)), dw = L / n; for (let i = 0; i < n; i++) { const cx = -L / 2 + (i + 0.5) * dw, open = rnd() < 0.18;
+        for (const y of [0.35, 0.75, 1.15, 1.55]) { part(bx(dw - 0.08, 0.02, 0.62), PM.chrome, cx, y, 0.0); if (rnd() < 0.75) part(plane(dw - 0.12, 0.26), PM.goods, cx, y + 0.14, 0.18 - rnd() * 0.3); }
+        if (lit && rnd() < 0.6) part(plane(0.03, 1.8), PM.emisB, cx - dw / 2 + 0.04, 1.05, 0.37);
+        if (open) { part(bx(dw - 0.04, 1.95, 0.02), PM.glass, cx - dw / 2 + 0.04 + Math.sin(0.9) * (dw / 2), 1.08, 0.42 + Math.cos(0.9) * (dw / 2) - 0.1, 0, 0.9, 0); }
+        else { part(bx(dw - 0.04, 1.95, 0.02), PM.glass, cx, 1.08, 0.42); part(cyl(0.012, 0.012, 0.9, 5), PM.chrome, cx + dw / 2 - 0.1, 1.15, 0.47); } } P.small(false); };
+    // ---------- télés et hi-fi : mur d'écrans (quelques-uns qui grésillent), cartons ----------
+    S.tvWall = (x, z, ry, L) => { at(x, 0, z, ry); P.small(false); part(bx(L, 2.6, 0.06), PM.black, 0, 1.3, -0.3); for (const y of [0.45, 1.15, 1.85]) part(bx(L, 0.04, 0.55), PM.iron, 0, y, -0.02);
+      P.small(true); for (const y of [0.45, 1.15, 1.85]) for (let px = -L / 2 + 0.45; px < L / 2 - 0.3; px += rr(0.75, 1.0)) { if (rnd() < 0.15) continue; const w = rr(0.5, 0.72), h = w * 0.6; part(rbox(w, h, 0.06, 0.01), PM.black, px, y + h / 2 + 0.03, 0); part(plane(w - 0.04, h - 0.04), rnd() < 0.3 ? X.screenOn : X.screenOff, px, y + h / 2 + 0.03, 0.032); part(bx(0.15, 0.02, 0.12), PM.black, px, y + 0.03, 0); }
+      for (let i = 0; i < 4; i++) part(rbox(rr(0.6, 1.0), rr(0.4, 0.7), 0.15, 0.01), PM.cardboard, rr(-L / 2, L / 2), 0.3, 0.6 + rnd() * 0.5, 0, rr(-0.4, 0.4), 0); P.small(false); };
+    // ---------- palettier de la réserve : montants bleus, lisses orange, palettes filmées sur trois niveaux ----------
+    S.racking = (x, z, ry, L, h) => { at(x, 0, z, ry); P.small(false); h = h || 4.6; const bays = Math.max(1, Math.round(L / 2.7)), bw = L / bays;
+      for (let i = 0; i <= bays; i++) for (const sz of [-0.5, 0.5]) part(bx(0.08, h, 0.08), X.rackB, -L / 2 + i * bw, h / 2, sz);
+      for (const y of [1.55, 3.05].filter(y => y < h - 0.6)) for (const sz of [-0.5, 0.5]) part(bx(L, 0.14, 0.06), X.rackO, 0, y, sz);
+      for (let i = 0; i < bays; i++) for (const y of [0, 1.62, 3.12].filter(y => y < h - 1)) { if (rnd() < 0.25) continue; const cx = -L / 2 + (i + 0.5) * bw, hh = rr(0.5, 1.15);
+        part(rbox(1.15, 0.12, 0.95, 0.01), PM.woodL, cx - 0.62, y + 0.06, 0); part(rbox(1.15, 0.12, 0.95, 0.01), PM.woodL, cx + 0.62, y + 0.06, 0);
+        for (const ox of [-0.62, 0.62]) { if (rnd() < 0.2) continue; part(rbox(1.08, hh, 0.9, 0.02), PM.cardboard, cx + ox, y + 0.12 + hh / 2, 0); part(rbox(1.11, hh + 0.02, 0.93, 0.03), X.wrap, cx + ox, y + 0.12 + hh / 2, 0); } } };
+    // ---------- caisse : numéro lumineux sur son poteau, présentoir à bonbons, tapis ----------
+    S.laneSign = (x, z, n) => { at(x, 0, z, 0); part(cyl(0.03, 0.03, 2.4, 6), PM.chrome, 0, 1.2, 0); part(rbox(0.34, 0.34, 0.14, 0.02), PM.black, 0, 2.5, 0); const m = texCache['lane' + n] || (texCache['lane' + n] = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#e9e4d2'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#b81c22'; x.fillRect(0, 0, 128, 22); x.fillStyle = '#16140f'; x.font = '800 78px "Archivo Narrow", "IBM Plex Mono", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n), 64, 78); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: 0x302c22, emissiveMap: t, emissiveIntensity: 0.5 }); })()); part(plane(0.28, 0.28), m, 0, 2.5, 0.072); part(plane(0.28, 0.28), m, 0, 2.5, -0.072, 0, Math.PI, 0); };
+    S.candy = (x, z, ry) => { at(x, 0, z, ry); P.small(true); part(bx(0.05, 1.3, 0.05), PM.chrome, -0.28, 0.65, 0); part(bx(0.05, 1.3, 0.05), PM.chrome, 0.28, 0.65, 0); for (const y of [0.3, 0.6, 0.9, 1.2]) { part(bx(0.6, 0.02, 0.22), PM.wire, 0, y, 0); if (rnd() < 0.75) part(plane(0.56, 0.16), PM.goods, 0, y + 0.09, 0.1); } P.small(false); };
+    // ---------- tête de gondole « PROMO » : palette de cartons, pancarte rouge ----------
+    S.promo = (x, z, ry, txt) => { at(x, 0, z, ry); P.small(false); part(rbox(1.2, 0.12, 1.0, 0.01), PM.woodL, 0, 0.06, 0); const n = 2 + (rnd() * 3 | 0); for (let i = 0; i < n; i++) part(rbox(1.1, 0.34, 0.9, 0.02), PM.cardboard, rr(-0.04, 0.04), 0.3 + i * 0.35, 0, 0, rr(-0.1, 0.1), 0);
+      part(cyl(0.02, 0.02, 1.1, 5), PM.chrome, 0, 0.12 + n * 0.35 + 0.55, 0); part(plane(0.9, 0.45), tex('promo' + txt, [[txt, 54], ['PROMO', 28]], '#b81c22', '#ffffff', 360, 180), 0, 0.12 + n * 0.35 + 1.0, 0); };
+    // ---------- boulangerie : comptoir bois, paniers de baguettes moisies, panetière murale ----------
+    S.bakery = (x, z, ry, L) => { at(x, 0, z, ry); P.small(false); part(rbox(L, 0.95, 0.8, 0.03), PM.woodV, 0, 0.47, 0); part(rbox(L + 0.1, 0.05, 0.9, 0.01), PM.woodL, 0, 0.97, 0); part(bx(L - 0.2, 0.5, 0.01), PM.glass, 0, 1.25, 0.32);
+      part(bx(L, 2.2, 0.4), PM.woodL, 0, 1.1, -1.3); P.small(true); for (let y = 0.5; y < 2.1; y += 0.42) for (let px = -L / 2 + 0.2; px < L / 2 - 0.1; px += 0.09) if (rnd() < 0.7) part(cyl(0.032, 0.032, 0.38, 6), rnd() < 0.35 ? X.breadD : X.bread, px, y, -1.15, 0.35, 0, 0);
+      for (let px = -L / 2 + 0.4; px < L / 2; px += 0.7) { part(rbox(0.5, 0.12, 0.35, 0.03), PM.woodG, px, 1.05, 0.05); for (let i = 0; i < 4; i++) part(sph(0.07, 7, 5), rnd() < 0.4 ? X.mold : X.bread, px + rr(-0.15, 0.15), 1.12, rr(-0.06, 0.1), 0, 0, 0, [1.3, 0.8, 1]); } P.small(false); };
+    // ---------- accueil : comptoir arrondi, casier des objets trouvés ----------
+    S.welcome = (x, z, ry) => { at(x, 0, z, ry); P.small(false); for (let i = 0; i < 7; i++) { const a = -0.9 + i * 0.3; part(rbox(0.72, 1.05, 0.12, 0.02), PM.enamelB, Math.sin(a) * 2.2, 0.53, Math.cos(a) * 2.2 - 2.2, 0, a, 0); part(rbox(0.74, 0.04, 0.5, 0.01), PM.woodV, Math.sin(a) * 2.1, 1.07, Math.cos(a) * 2.1 - 2.2, 0, a, 0); }
+      part(plane(1.6, 0.4), tex('accueil', [['ACCUEIL', 64]], '#c8202a', '#ffffff', 480, 120), 0, 2.3, 0.05); part(cyl(0.02, 0.02, 1.3, 5), PM.chrome, -0.6, 2.9, 0); part(cyl(0.02, 0.02, 1.3, 5), PM.chrome, 0.6, 2.9, 0); P.small(true);
+      part(rbox(0.6, 0.4, 0.4, 0.02), PM.cardboard, -1.2, 1.28, -0.9); part(plane(0.4, 0.12), tex('trouves', [['OBJETS TROUVÉS', 30]], '#e8e2d0', '#222', 256, 64), -1.2, 1.3, -0.69); part(rbox(0.22, 0.3, 0.12, 0.02), PM.plasticR, 0.9, 1.25, -0.6); P.small(false); };
+    return S; };
+})();
+
 /* Menus (le menu se lit à la lampe : ton doigt éclaire), salon en ligne, interface en partie */
 (function () {
   const G = H.G, N = H.NET;
@@ -7253,7 +7376,7 @@ H.NET = (function () {
       <div id="fear"></div><div id="nvov"></div><div id="hidemask"></div><div id="flashw"></div><div id="flashr"></div>
       <canvas id="mk"></canvas>
       <div id="joy"><i></i><u></u></div><div id="tuto"></div>
-      <div id="look"></div>
+      <div id="jzone"></div><div id="look"></div>
       <div id="top"><div class="tl"><span id="batt" role="button" aria-label="Changer les piles"><i><b></b></i><em></em><s></s></span><button id="carB" aria-label="Carnet">Carnet<em></em></button></div><div id="team"></div><div class="tr"><span id="stamW"><small>Souffle</small><i id="stam"><b></b></i></span><button id="pauseB" aria-label="Pause">II</button></div></div>
       <div id="obj"><b>Objectif</b><span></span></div>
       <div id="sub"></div><div id="prompt"></div>
@@ -7268,12 +7391,17 @@ H.NET = (function () {
       <div id="cards"></div><div id="qte"></div><div id="note"></div><div id="carnet"></div><div id="keypad"></div><div id="pause"></div>`;
     $('#hud').classList.add('on'); G.subQ = [];
     const mk = $('#mk'); mk.width = innerWidth; mk.height = innerHeight;
-    // joystick fixe (ne suit jamais le doigt)
-    const J = $('#joy'), Ji = J.querySelector('i');
-    const jmove = e => { const r = J.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2; let dx = (e.clientX - cx) / R, dy = (e.clientY - cy) / R; const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; } G.IN.mx = dx; G.IN.mz = dy; const was = G.IN.sprint; G.IN.sprint = m > 0.82; if (G.IN.sprint && !was) H.vibe(18); const k = G.IN.sprint ? 0.78 : 0.6; Ji.style.transform = `translate(${dx * R * k}px,${dy * R * k}px)`; J.classList.toggle('edge', G.IN.sprint); };
-    J.addEventListener('pointerdown', e => { joy = e.pointerId; J.setPointerCapture(e.pointerId); jmove(e); e.preventDefault(); });
-    J.addEventListener('pointermove', e => { if (e.pointerId === joy) jmove(e); });
-    const jend = e => { if (e.pointerId !== joy) return; joy = null; G.IN.mx = G.IN.mz = 0; G.IN.sprint = false; J.classList.remove('edge'); Ji.style.transform = ''; }; J.addEventListener('pointerup', jend); J.addEventListener('pointercancel', jend);
+    /* joystick flottant : le pouce se pose n'importe où sur la moitié gauche, le joystick apparaît sous lui (plus besoin de viser le cercle).
+       Zone morte au centre (pas de dérive), réponse progressive (petits pas précis, plein régime au bord), course au-delà du cercle jaune. */
+    const J = $('#joy'), Ji = J.querySelector('i'), JZ = $('#jzone'); let jo = null;
+    const jmove = e => { const R = J.offsetWidth / 2; let dx = (e.clientX - jo[0]) / R, dy = (e.clientY - jo[1]) / R; let m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; m = 1; }
+      const dz = 0.14, k2 = m < dz ? 0 : Math.pow((m - dz) / (1 - dz), 1.35) / (m || 1); G.IN.mx = dx * k2; G.IN.mz = dy * k2;
+      const was = G.IN.sprint; G.IN.sprint = m > 0.9; if (G.IN.sprint && !was) H.vibe(18); Ji.style.transform = `translate(${dx * R * 0.72}px,${dy * R * 0.72}px)`; J.classList.toggle('edge', G.IN.sprint); };
+    const jstart = e => { if (joy != null) return; joy = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); const R = J.offsetWidth / 2, x = Math.max(R + 8, Math.min(innerWidth * 0.45 - R, e.clientX)), y = Math.max(R + 70, Math.min(innerHeight - R - 8, e.clientY));
+      jo = [x, y]; J.style.left = (x - R) + 'px'; J.style.top = (y - R) + 'px'; J.style.bottom = 'auto'; J.classList.add('on'); jmove(e); e.preventDefault(); };
+    for (const el of [J, JZ]) { if (!el) continue; el.addEventListener('pointerdown', jstart); el.addEventListener('pointermove', e => { if (e.pointerId === joy) jmove(e); }); }
+    const jend = e => { if (e.pointerId !== joy) return; joy = null; jo = null; G.IN.mx = G.IN.mz = 0; G.IN.sprint = false; J.classList.remove('edge', 'on'); Ji.style.transform = ''; J.style.left = J.style.top = J.style.bottom = ''; };
+    for (const el of [J, JZ]) { if (!el) continue; el.addEventListener('pointerup', jend); el.addEventListener('pointercancel', jend); }
     // regard : glisser sur la moitié droite
     const L = $('#look');
     L.addEventListener('pointerdown', e => { lookId = e.pointerId; lastLook = [e.clientX, e.clientY]; L.setPointerCapture(e.pointerId); if (!H.mobile && !document.pointerLockElement) { try { R().domElement.requestPointerLock(); } catch (er) { } } });
