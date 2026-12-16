@@ -184,6 +184,12 @@ h2{font:400 26px/1.1 'Allerta Stencil',sans-serif;color:#efe9da}h3{font:800 15px
 #note,#carnet,#keypad,#pause{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}#note.on,#carnet.on,#keypad.on,#pause.on{display:flex}
 .paper{width:min(460px,82vw);max-height:84vh;overflow:auto;background:#d9d2bf;color:#1d1a16;padding:18px 20px;border-radius:1px;box-shadow:0 10px 40px #000;transform:rotate(-.6deg);font:400 15px/1.45 'Karla',sans-serif}
 .paper h4{font:400 19px 'Allerta Stencil',sans-serif;margin-bottom:8px}.paper p{margin-bottom:10px}.paper div{margin-bottom:8px}.paper div b{font:600 13px 'IBM Plex Mono',monospace;text-transform:uppercase}.paper .off{opacity:.5;text-decoration:line-through}
+.paper img.plan{display:block;width:100%;max-height:44vh;object-fit:contain;margin:6px 0 10px;box-shadow:0 3px 10px rgba(0,0,0,.45);cursor:zoom-in;transform:rotate(.8deg)}
+.paper img.plan.big{position:fixed;inset:0;width:100vw;height:100vh;max-height:none;margin:0;padding:10px;background:rgba(10,9,7,.95);box-shadow:none;transform:none;z-index:60;cursor:zoom-out}
+#cctv{position:absolute;display:none;pointer-events:none;border:1px solid rgba(233,228,216,.7);box-shadow:0 0 0 4px rgba(0,0,0,.6),0 10px 34px rgba(0,0,0,.7);backdrop-filter:grayscale(1) contrast(1.2) brightness(1.35);-webkit-backdrop-filter:grayscale(1) contrast(1.2) brightness(1.35)}#cctv.on{display:block}
+#cctv i{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.24) 0,rgba(0,0,0,.24) 1px,transparent 1px,transparent 3px);mix-blend-mode:multiply}
+#cctv b{position:absolute;left:8px;top:6px;font:700 11px 'IBM Plex Mono',monospace;color:#ff3b2a;letter-spacing:.08em;animation:blink 1s steps(2) infinite}#cctv em{position:absolute;right:8px;top:6px;font:600 11px 'IBM Plex Mono',monospace;font-style:normal;color:#e9e3d4;text-shadow:0 1px 2px #000}
+#cctv u{position:absolute;left:8px;bottom:6px;text-decoration:none;font:700 11px 'IBM Plex Mono',monospace;color:#e9e3d4;letter-spacing:.06em;text-shadow:0 1px 2px #000}
 .paper button{border:1px solid #1d1a16;padding:7px 16px;font:600 13px 'IBM Plex Mono',monospace;margin:4px 6px 0 0}.paper .muted{color:#5a5448}
 .pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;background:#26241f;padding:14px;border-radius:3px;border:1px solid #555}
 .pad .scr{position:static;grid-column:1/4;background:#0e140e;color:#9fe39f;font:600 28px 'IBM Plex Mono',monospace;letter-spacing:.3em;text-align:center;padding:6px}
@@ -3151,8 +3157,10 @@ H.AU = (function () {
     else if (Y === 'chaufferie') { const c = T.center(1.3, 1.3, false); if (c) { T.col(c, 2.6); P.boiler(c.cx, c.cz, c.ry, ceil); } P.pipes(rm.x0 + 0.3, rm.z0 + 0.5, rm.x1 - 0.3, rm.z0 + 0.5, ceil - 0.25, 3); P.pipes(rm.x0 + 0.5, rm.z0 + 0.3, rm.x0 + 0.5, rm.z1 - 0.3, ceil - 0.25, 2);
       { const q = T.wall(1.8, 0.7); if (q) { T.col(q, 0.95, true); P.workbench(q.cx, q.cz, q.ry); T.hideAt(q, 'sous l\'établi', 'under', 0.4, 0.9); T.spotOn(q, 0.93); } } for (let i = 0; i < 3; i++) { const q = T.free(0.65, 0.65, 0.8); if (q) { T.col(q, 0.9, true); P.drum(q.cx, q.cz, { fall: R() < 0.3, ry: rr(0, 6) }); } } T.clutter(3, ['bucket', 'papers']); T.spot(); }
     else if (Y === 'morgue') { const s = T.wall(Math.min(4.6, Math.max(rm.w, rm.d) - 1.2), 0.85); if (s) { T.col(s, 2.3); const L = s.r[2] - s.r[0] > s.r[3] - s.r[1] ? s.r[2] - s.r[0] : s.r[3] - s.r[1]; P.at(s.cx, 0, s.cz, s.ry); P.part(P.rbox(L, 2.25, 0.82, 0.02), PM.chrome, 0, 1.12, 0);
-        const nC = Math.max(2, Math.floor(L / 0.8)); for (let i = 0; i < nC; i++) for (let j = 0; j < 3; j++) { const lx = -L / 2 + (i + 0.5) * L / nC, ly = 0.42 + j * 0.68, open = R() < 0.15; P.part(P.rbox(L / nC - 0.08, 0.6, 0.03, 0.01), PM.chrome, lx, ly, 0.42 + (open ? 0.8 : 0)); P.part(P.rbox(0.18, 0.03, 0.04, 0.01), PM.iron, lx, ly + 0.18, 0.45 + (open ? 0.8 : 0));
-          if (open) { P.part(P.rbox(L / nC - 0.12, 0.04, 0.8, 0.01), PM.chrome, lx, ly - 0.22, 0.02 + 0.4); P.part(P.drape(0.3, 0.7, 0.08, [[0, -0.2, 0.1, 0.12, 0.08], [0, 0.1, 0.12, 0.3, 0.1]]), PM.sheetB, lx, ly - 0.17, 0.42); } } T.hideAt(s, 'un tiroir de la morgue', 'pipe', 0.6, 0.9); }
+        const nC = Math.max(2, Math.floor(L / 0.8)), d12 = rm.lair && !W.morgue && H.qProps ? nC - 1 : -1; /* dans la morgue du repaire : le tiroir 12 (quests.js), le seul qui coulisse */
+        for (let i = 0; i < nC; i++) for (let j = 0; j < 3; j++) { if (i === d12 && j === 1) { R(); continue; } const lx = -L / 2 + (i + 0.5) * L / nC, ly = 0.42 + j * 0.68, open = R() < 0.15; P.part(P.rbox(L / nC - 0.08, 0.6, 0.03, 0.01), PM.chrome, lx, ly, 0.42 + (open ? 0.8 : 0)); P.part(P.rbox(0.18, 0.03, 0.04, 0.01), PM.iron, lx, ly + 0.18, 0.45 + (open ? 0.8 : 0));
+          if (open) { P.part(P.rbox(L / nC - 0.12, 0.04, 0.8, 0.01), PM.chrome, lx, ly - 0.22, 0.02 + 0.4); P.part(P.drape(0.3, 0.7, 0.08, [[0, -0.2, 0.1, 0.12, 0.08], [0, 0.1, 0.12, 0.3, 0.1]]), PM.sheetB, lx, ly - 0.17, 0.42); } }
+        if (d12 >= 0) H.qProps.morgue(K, P, s, -L / 2 + (d12 + 0.5) * L / nC, 0.42 + 0.68, L / nC - 0.08, W); T.hideAt(s, 'un tiroir de la morgue', 'pipe', 0.6, 0.9); }
       for (let i = 0; i < 3; i++) { const q = T.free(0.75, 2.0, 0.8); if (q) { T.col(q, 0.95, true); P.gurney(q.cx, q.cz, q.ry, { body: R() < 0.85, bag: R() < 0.6 }); } } { const q = T.free(0.8, 2.0); if (q) { T.col(q, 0.85, true); P.opTable(q.cx, q.cz, q.ry, { blood: true }); } }
       { const q = T.free(0.65, 0.45); if (q) { T.col(q, 0.95, true); P.trolley(q.cx, q.cz, q.ry); } } for (let i = 0; i < 2; i++) { const q = T.free(0.6, 1.9, 0.6); if (q) P.bodybag(q.cx, q.cz, q.ry); } T.clutter(2, ['bucket', 'shards']); T.spot(); }
     else if (Y === 'hall') { { const q = T.wall(2.6, 0.8); if (q) { T.col(q, 1.1, true); P.at(q.cx, 0, q.cz, q.ry); P.part(P.rbox(2.6, 1.05, 0.7, 0.03), PM.woodV, 0, 0.52, 0); P.part(P.rbox(2.7, 0.05, 0.8, 0.02), PM.woodV, 0, 1.07, 0); P.small(true); P.part(P.rbox(0.3, 0.05, 0.2, 0.02), PM.black, 0.6, 1.12, 0.05); P.small(false); P.tabletop(0, 1.1, 0, 2.2, 0.5, 'paper'); T.hideAt(q, 'derrière l\'accueil', 'crouch', 0.6, 1.0); T.spotOn(q, 1.12); } }
@@ -3319,7 +3327,10 @@ H.AU = (function () {
       for (let i = 0; i < 2; i++) { const q = T.wall(0.5, 0.62); if (q) { T.col(q, 1.35); P.fileCab(q.cx, q.cz, q.ry); } } { const q = T.wall(0.7, 0.5); if (q) { T.col(q, 0.6, true); P.tv(q.cx, q.cz, q.ry); } } T.deco(3, ['frame', 'clock']); T.clutter(4, ['papers', 'papers', 'chair']); T.spot(); }
     else if (Y === 'vestiaires') { lockers('un casier', 3); lockers('un casier', 3); lockers('un casier', 2); for (let i = 0; i < 2; i++) { const q = T.free(2.0, 0.4); if (q) { T.col(q, 0.5, true); P.bench(q.cx, q.cz, q.ry, 2.0, {}); } } T.clutter(3, ['suitcase', 'papers', 'bottle']); T.spot(); }
     else if (Y === 'toilettes') { { const q = T.wall(2.0, 1.35); if (q) { T.col(q, 1.9); P.cubicles(q.cx, q.cz, q.ry, 2); T.hideAt(q, 'une cabine des toilettes', 'locker', 1.0, 0.6); } } for (let i = 0; i < 2; i++) { const q = T.wall(0.62, 0.55); if (q) { T.col(q, 0.9, true); P.sink(q.cx, q.cz, q.ry, {}); } } T.clutter(2, ['shards', 'papers']); T.spot(); }
-    else if (Y === 'local technique') { { const q = T.wall(1.3, 1.3); if (q) { T.col(q, 2.6); P.boiler(q.cx, q.cz, q.ry, ceil); } } { const q = T.wall(0.75, 0.55); if (q) { T.col(q, 1.1); P.machine(q.cx, q.cz, q.ry); } } { const q = T.wall(1.8, 0.7); if (q) { T.col(q, 0.95, true); P.workbench(q.cx, q.cz, q.ry); T.hideAt(q, 'sous l\'établi', 'under', 0.4, 0.9); T.spotOn(q, 0.93); } }
+    else if (Y === 'PC sécurité') { const s = T.wall(2.4, 0.8, null, 40); if (s) { T.col(s, 0.8, true); if (H.qProps) H.qProps.pc(K, P, s, W); }
+      { const q = T.wall(0.5, 0.62); if (q) { T.col(q, 1.35); P.fileCab(q.cx, q.cz, q.ry); } } { const q = T.wall(0.84, 0.55); if (q) { T.col(q, 1.95); P.lockers(q.cx, q.cz, q.ry, 2, { open: -1 }); T.hideAt(q, 'le casier du vigile', 'locker', 1.5, 0.75); } }
+      T.deco(2, ['clock', 'frame']); T.clutter(3, ['papers', 'chair', 'papers']); T.spot(); }
+    else if (Y === 'local technique') { if (rm.tgbt && H.qProps) { const q = T.wall(1.7, 0.5, null, 40); if (q) { T.col(q, 2.2); H.qProps.tgbt(K, P, q, W); } } /* le tableau général (quests.js) */ { const q = T.wall(1.3, 1.3); if (q) { T.col(q, 2.6); P.boiler(q.cx, q.cz, q.ry, ceil); } } { const q = T.wall(0.75, 0.55); if (q) { T.col(q, 1.1); P.machine(q.cx, q.cz, q.ry); } } { const q = T.wall(1.8, 0.7); if (q) { T.col(q, 0.95, true); P.workbench(q.cx, q.cz, q.ry); T.hideAt(q, 'sous l\'établi', 'under', 0.4, 0.9); T.spotOn(q, 0.93); } }
       P.pipes(rm.x0 + 0.3, rm.z0 + 0.4, rm.x1 - 0.3, rm.z0 + 0.4, ceil - 0.25, 3); for (let i = 0; i < 2; i++) { const q = T.free(0.65, 0.65, 0.8); if (q) { T.col(q, 0.9, true); P.drum(q.cx, q.cz, { ry: rr(0, 6) }); } } T.spot(); }
     else if (Y === 'boutique de vêtements' || Y === 'pressing') { for (let i = 0; i < 3; i++) { const q = T.free(1.8, 0.5, 0.9); if (q) { T.col(q, 1.5, true); P.rack(q.cx, q.cz, q.ry, 1.8); } } counter('derrière le comptoir');
       for (let i = 0; i < (Y === 'pressing' ? 0 : 3); i++) { const q = T.free(0.7, 0.7, 0.9); if (q) W.manq.push({ x: q.cx, z: q.cz, yaw: R() * 6, kind: pick(['grand', 'mannequin', 'mannequin']) }); } T.deco(2, ['mirror', 'mirror']); T.spot(); }
@@ -4516,16 +4527,19 @@ H.AU = (function () {
   H.MAPS.sanatorium = {
     id: 'sanatorium', n: 4, exitMode: true, seed: 7, name: 'Le sanatorium', full: 'Sanatorium des Mélèzes', place: 'Plateau de Caussols · fermé en 1979', col: '#7fd0a0',
     monster: 'patient', storm: true, where: 'le sanatorium', fog: [0x05070a, 0.045], light: [0x2c3442, 0x0c0b0a, 0.42, 0x6a7a9a, 0.12], indoor: true,
-    pitch: 'Des kilomètres de couloirs, des chambres, une morgue. Une seule issue mène dehors : une porte, une fenêtre, une trappe… jamais la même. Les panneaux mentent.',
+    pitch: 'Des kilomètres de couloirs, une morgue. Le plan d\'évacuation, déchiré en trois. Les issues, cadenassées : le trousseau du concierge dort quelque part. Une seule mène dehors.',
+    startSub: 'Le plan d\'évacuation a été arraché du mur. Et toutes les issues sont cadenassées.',
     slam: 'La porte d\'entrée s\'est bloquée derrière vous. Trouvez une autre sortie.',
-    story({ G }) { return { intro: [['Plateau de Caussols, 2 h du matin.', 'Le carnet du village parlait d\'un sanatorium, en haut. Fermé en 1979 après « une épidémie ». Les murs sont encore debout.'], ['La porte s\'est refermée.', 'Des kilomètres de couloirs. Les plans d\'évacuation sont tous barrés. Une seule issue resterait praticable : porte, fenêtre, trappe, qui sait.'], ['Méfiance.', 'Les panneaux SORTIE ne disent pas tous la vérité.']], outro: ['Dehors.', 'Le froid du plateau. Dans un tiroir de la morgue, vous avez vu un ticket : « Hyper Azur, zone de Saint-Isidore ». Daté d\'hier.', 'Chapitre 4 : l\'hypermarché.'], steps: [{ t: 'Trouve la seule vraie sortie : elle peut être n\'importe où. Lis les notes, fouille, ne crois pas les panneaux.', at: () => null, done: () => G.me.esc }], items: {}, reveal: { step: 0, time: 22, x: 0, z: 0, msg: 'Un hurlement, quelque part au fond des couloirs.', lair: true } }; },
+    story({ G }) { return { intro: [['Plateau de Caussols, 2 h du matin.', 'Le carnet du village parlait d\'un sanatorium, en haut. Fermé en 1979 après « une épidémie ». Les murs sont encore debout.'], ['La porte s\'est refermée.', 'Des kilomètres de couloirs. Les plans d\'évacuation sont tous barrés. Une seule issue resterait praticable : porte, fenêtre, trappe, qui sait.'], ['Méfiance.', 'Les panneaux SORTIE mentent. Le plan d\'évacuation a été arraché du mur et déchiré. Et les issues sont cadenassées : le concierge avait toutes les clés.']], outro: ['Dehors.', 'Le froid du plateau. Dans un tiroir de la morgue, vous avez vu un ticket : « Hyper Azur, zone de Saint-Isidore ». Daté d\'hier.', 'Chapitre 4 : l\'hypermarché.'], steps: [{ get t() { const o = H.questObjective && H.questObjective(); return o ? o.t : 'Trouve la seule vraie sortie.'; }, at: () => { const o = H.questObjective && H.questObjective(); return o ? o.at : null; }, done: () => G.me.esc }], items: {}, reveal: { step: 0, time: 22, x: 0, z: 0, msg: 'Un hurlement, quelque part au fond des couloirs.', lair: true } }; },
     notes: [
       ['Règlement — service des malades', 'Extinction des feux à 21 h.\nLes portes de secours restent condamnées par ordre de la direction. Les fenêtres du rez-de-chaussée sont barreaudées, les trappes de cave cadenassées.\nIl ne reste qu\'UNE issue pour le personnel de nuit.'],
       ['Carnet de l\'infirmière de nuit', 'Le patient de la 12 ne dort jamais. Il gratte le mur avec ses ongles.\nCe matin, la chambre était vide. Le mur, troué.'],
       ['Feuille de soins arrachée', 'Ne répondez pas si on vous appelle par votre prénom dans le couloir.\nCe n\'est pas un collègue.'],
       ['Note du gardien', 'Les mannequins de la salle de formation ne sont jamais au même endroit le matin.\nJ\'ai arrêté de les remettre en place.'],
-      ['Graffiti sur un plan d\'évacuation', 'TOUTES LES SORTIES SONT MURÉES SAUF UNE\nil la garde pas, il garde le reste']
-    ],
+      ['Graffiti sur un plan d\'évacuation', 'TOUTES LES SORTIES SONT MURÉES SAUF UNE\nil la garde pas, il garde le reste'],
+      ['Main courante du concierge', 'Ordre de la direction : toutes les issues cadenassées, de jour comme de nuit. Mon trousseau ne me quitte jamais.\n\n(dernière ligne, une autre écriture)\nIl est dans le tiroir 12 de la morgue. Avec lui.'],
+      ['Mot de l\'infirmière', 'J\'ai arraché le plan d\'évacuation du hall. Trois morceaux, cachés loin les uns des autres, pour qu\'il ne les trouve pas tous.\nSur chaque morceau, j\'ai barré au feutre les issues murées.']
+    ], noteClues: { 5: 'trousseau', 6: 'plan' },
     build(K) { const { W, M, R, add, boxG, solid, circ, hide, sp, halo, sign } = K; HMAX.n = 0;
       const B = { x0: -104, z0: -72, x1: 104, z1: 72 }; W.walk.push(B);
       const L = building(K, B, { cw: 3.2, min: 6, max: 15, h: 3.3, wall: M.hosp, ceil: M.ceilT, floor: M.lino, floorTile: 2.4, neon: 0xd8f0e0, realLights: 6 });
@@ -4536,7 +4550,7 @@ H.AU = (function () {
       hall.keep = [[W.start.x - 4.4, W.start.z - 2.2, W.start.x + 1.0, W.start.z + 2.2]];
       { const x = hall.cx, z = B.z1; add(boxG(2.6, 2.5, 0.1), new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 0.8 }), x, 1.25, z - 0.18); for (let i = 0; i < 3; i++) add(boxG(2.8, 0.18, 0.06), M.wood, x, 0.8 + i * 0.6, z - 0.26, 0, 0, (R() - 0.5) * 0.3); add(new THREE.TorusGeometry(0.16, 0.04, 6, 10), M.steel, x, 1.2, z - 0.3); W.slamAt = { x, z: z - 0.5 }; }
       // repaire : la pièce la plus éloignée devient la morgue
-      const far = L.rooms.slice().sort((a, b) => Math.hypot(b.cx - W.start.x, b.cz - W.start.z) - Math.hypot(a.cx - W.start.x, a.cz - W.start.z)); far[0].type = 'morgue';
+      const far = L.rooms.slice().sort((a, b) => Math.hypot(b.cx - W.start.x, b.cz - W.start.z) - Math.hypot(a.cx - W.start.x, a.cz - W.start.z)); far[0].type = 'morgue'; far[0].lair = true;
       W.lair = { x: far[0].cx, z: far[0].cz };
       // sorties : de toutes sortes (porte de secours, porte de service, brèche, fenêtre, trappe, échelle), tirées à chaque partie, avant les meubles qui leur laissent la place
       hall.noExit = true; const exC = H.chooseExits(K, [L], { start: W.start, n: 9, minD: 24, caps: { porte: 2 + (R() < 0.5 ? 1 : 0), room: 3, trappe: 2, echelle: 1 + (R() < 0.5 ? 1 : 0) }, roomKinds: ['service', 'breche', 'fenetre'] });
@@ -4570,16 +4584,19 @@ H.AU = (function () {
   H.MAPS.hypermarche = {
     id: 'hypermarche', n: 5, exitMode: true, seed: 11, name: 'L\'hypermarché', full: 'Hyper Azur', place: 'Zone commerciale de Saint-Isidore · fermé en 2009', col: '#e0b040',
     monster: 'mannequin', storm: true, where: 'le magasin', fog: [0x06060a, 0.038], light: [0x30343e, 0x0c0b0a, 0.4, 0x6a7a9a, 0.1], indoor: true, maxHides: 70,
-    pitch: 'Des allées à perte de vue, des rayons effondrés, des mannequins dans le rayon vêtements. Une seule issue n\'est pas murée : porte, quai, trappe… elle change à chaque fois.',
+    pitch: 'Des allées à perte de vue, des mannequins. Plus de courant : toutes les issues sont verrouillées. Remettez les fusibles, et les caméras du PC sécurité montreront la seule qui donne dehors.',
+    startSub: 'Plus de courant. Toutes les issues sont sur le verrouillage centralisé.',
     slam: 'Les portes automatiques se referment derrière vous. Plus de courant pour les rouvrir.',
-    story({ G }) { return { intro: [['Saint-Isidore, 3 h du matin.', 'Hyper Azur. Fermé depuis 2009. Le ticket de la morgue mène ici. Les portes automatiques étaient ouvertes.'], ['Clac.', 'Elles se sont refermées. Plus de courant. Des allées à perte de vue, et des mannequins qui ne sont jamais au même endroit.'], ['Rappel.', 'Ne les quitte pas des yeux. Lui non plus.']], outro: ['Dehors.', 'Le parking désert, les lampadaires morts. Sur le pare-brise de votre voiture : une carte de l\'Esterel, un camping entouré au feutre rouge.', 'Chapitre 5 : la forêt.'], steps: [{ t: 'Trouve la seule vraie sortie : elle peut être n\'importe où. Lis les notes, fouille, ne crois pas les panneaux.', at: () => null, done: () => G.me.esc }], items: {}, reveal: { step: 0, time: 22, x: 0, z: 0, msg: 'Au fond du magasin, un caddie se renverse. Puis un hurlement.', lair: true } }; },
+    story({ G }) { return { intro: [['Saint-Isidore, 3 h du matin.', 'Hyper Azur. Fermé depuis 2009. Le ticket de la morgue mène ici. Les portes automatiques étaient ouvertes.'], ['Clac.', 'Elles se sont refermées. Plus de courant. Des allées à perte de vue, et des mannequins qui ne sont jamais au même endroit.'], ['Le courant.', 'Tout le magasin est sur le verrouillage centralisé. Les fusibles du tableau général ont disparu. Sans courant, aucune issue ne s\'ouvrira.'], ['Rappel.', 'Ne les quitte pas des yeux. Lui non plus.']], outro: ['Dehors.', 'Le parking désert, les lampadaires morts. Sur le pare-brise de votre voiture : une carte de l\'Esterel, un camping entouré au feutre rouge.', 'Chapitre 5 : la forêt.'], steps: [{ get t() { const o = H.questObjective && H.questObjective(); return o ? o.t : 'Trouve la seule vraie sortie.'; }, at: () => { const o = H.questObjective && H.questObjective(); return o ? o.at : null; }, done: () => G.me.esc }], items: {}, reveal: { step: 0, time: 22, x: 0, z: 0, msg: 'Au fond du magasin, un caddie se renverse. Puis un hurlement.', lair: true } }; },
     notes: [
       ['Mémo de la direction', 'Suite aux « incidents » de la réserve, toutes les issues de secours sont condamnées, les quais cadenassés, l\'accès au toit soudé.\nLe personnel de nuit utilisera UNIQUEMENT le passage qui lui a été indiqué.'],
       ['Ticket de caisse, au dos', 'il était dans le rayon 14 il a mangé le vigile\nne passez pas par la réserve'],
       ['Main courante du vigile', '3 h 10 : un mannequin du rayon vêtements dans l\'allée centrale. Remis en place.\n3 h 40 : il est revenu. Plus près des caisses.\n3 h 41 : je ne le remets plus en place.'],
       ['Annonce micro, punaisée', '« Le magasin va fermer ses portes. Merci de vous diriger vers la sortie. »\nQuelqu\'un a ajouté au feutre : laquelle ?'],
-      ['Planning effacé', 'Le Mannequin passe toujours par les chambres froides.\nIl entend les caddies.\nIl ne bouge pas quand on le regarde.']
-    ],
+      ['Planning effacé', 'Le Mannequin passe toujours par les chambres froides.\nIl entend les caddies.\nIl ne bouge pas quand on le regarde.'],
+      ['Note du vigile', 'J\'ai retiré les deux fusibles du tableau général et je les ai cachés. Sans courant, les issues restent verrouillées : il ne sortira pas.\n\n…Nous non plus.'],
+      ['Consigne du PC sécurité', 'Une caméra par issue. En cas de coupure : remettre le courant au tableau général (local technique) AVANT toute intervention.\nLes écrans du PC montrent ce qui est vraiment ouvert.']
+    ], noteClues: { 5: 'verrou', 6: 'pc' },
     build(K) { const { W, M, R, add, boxG, solid, circ, hide, sp, halo, sign, wall } = K; HMAX.n = 0; HMAX.max = 70; const PK = H.propKit(K);
       const HB = { x0: -104, z0: -60, x1: 104, z1: 50 }, NB = { x0: -104, z0: -80, x1: 104, z1: -60 }, SB = { x0: -104, z0: 50, x1: 104, z1: 74 };
       W.walk.push({ x0: -104, z0: -80, x1: 104, z1: 74 });
@@ -4590,7 +4607,10 @@ H.AU = (function () {
       K.ground(HB.x0, HB.z0, HB.x1, HB.z1, M.tileW, 2.4, 0.01); { const c = new THREE.PlaneGeometry(HB.x1 - HB.x0, HB.z1 - HB.z0); c.rotateX(Math.PI / 2); add(c, M.dark, 0, 7, (HB.z0 + HB.z1) / 2); }
       const sideEx = []; for (const x of [HB.x0, HB.x1]) { const zs = [-46 + R() * 12, -10 + R() * 12, 26 + R() * 12]; wall(x + (x < 0 ? -0.15 : 0.15), HB.z0, x + (x < 0 ? -0.15 : 0.15), HB.z1, 7, M.concrete, 0.3); for (const z of zs) sideEx.push({ x, z, side: x < 0 ? 'w' : 'e' }); }
       // séparation hall / réserve et hall / galerie : murs hauts avec passages (ouverts sur les couloirs des bandes)
-      for (let x = HB.x0; x < HB.x1; x += 8) for (let z = HB.z0 + 4; z < HB.z1; z += 8) halo(x + 4, 6.85, z, 0xe8f0ff, R() < 0.5 ? 1.6 : 0.01);
+      for (let x = HB.x0; x < HB.x1; x += 8) for (let z = HB.z0 + 4; z < HB.z1; z += 8) { const on = R() < 0.5, g = halo(x + 4, 6.85, z, 0xe8f0ff, on ? 1.6 : 0.01); if (!on) (W.neonOff = W.neonOff || []).push(g); }
+      /* le courant revient (quests.js) : les néons morts claquent un à un, les grandes lampes arrêtent de grésiller */
+      W.onPower = on => { for (const g of W.neonOff || []) g.scale.set(0.01, 0.01, 1); for (const l of W.lamps) { if (l.mode0 == null) { l.mode0 = l.mode; l.base0 = l.base; } l.mode = on ? 'steady' : l.mode0; l.base = on ? l.base0 * 1.25 : l.base0; } W.powerT = on ? 0 : -1; };
+      W.ups.push((dt, t) => { if (!(W.powerT >= 0)) return; W.powerT += dt; (W.neonOff || []).forEach((g, i) => { const k = W.powerT - (i * 0.37) % 3.4; let sc = 0.01; if (k > 0) sc = k < 0.7 ? (Math.sin(k * 55 + i) > 0.1 ? 1.6 : 0.01) : (i % 9 === 0 && Math.sin(t * 12.7 + i) + Math.sin(t * 6.9 + i * 0.3) > 1.5 ? 0.01 : 1.6); g.scale.set(sc, sc, 1); }); });
       for (let i = 0; i < 5; i++) K.lamp(-84 + i * 42 + R() * 10, 6.6, -40 + R() * 70, 0xe8f0ff, 7, 22, 'flicker', 0.1);
       // les rayons : des allées, des croisements, des rayons effondrés
       const shelfH = 2.7, zA = -54, zB = 34;
@@ -4619,7 +4639,10 @@ H.AU = (function () {
       for (const rm of Ln.rooms) rm.exitKinds = ['quai', 'service', 'breche']; for (const rm of Ls.rooms) rm.exitKinds = ['service', 'breche'];
       const exC = H.chooseExits(K, [Ln, Ls], { start: st0, n: 8, minD: 22, caps: { porte: 3, room: 3, trappe: 1 + (R() < 0.5 ? 1 : 0), echelle: 1 }, roomKinds: ['quai', 'service', 'breche'], extra: sideEx });
       const NN = ['réserve', 'chambre froide', 'bureau', 'vestiaires', 'toilettes', 'local technique', 'réserve'], SN = ['boutique de vêtements', 'pharmacie', 'tabac-presse', 'salon de coiffure', 'restaurant', 'bijouterie', 'pressing'];
-      for (const [L, names] of [[Ln, NN], [Ls, SN]]) for (const rm of L.rooms) { rm.type = names[(R() * names.length) | 0]; rm.label = (rm.type === 'réserve' || rm.type === 'chambre froide' || rm.type === 'pharmacie' || rm.type === 'bijouterie' ? 'la ' : rm.type === 'toilettes' || rm.type === 'vestiaires' ? 'les ' : 'le ') + rm.type; if (rm.type === 'boutique de vêtements') rm.label = 'la boutique de vêtements';
+      /* deux pièces du fond ont un rôle (quests.js) : le local technique et son tableau général, le PC sécurité ; jamais la pièce du repaire */
+      { const dS = r => Math.hypot(r.cx - st0.x, r.cz - st0.z), lr0 = Ln.rooms.slice().sort((a, b) => dS(b) - dS(a))[0], ok = Ln.rooms.filter(r => r !== lr0 && r.w >= 4.2 && r.d >= 4.2).sort((a, b) => a.cx - b.cx);
+        if (ok.length >= 2) { const tg = ok[(ok.length * 0.3) | 0], pc = ok.filter(r => r !== tg).sort((a, b) => Math.abs(b.cx - tg.cx) - Math.abs(a.cx - tg.cx))[0]; tg.force = 'local technique'; tg.tgbt = true; pc.force = 'PC sécurité'; } }
+      for (const [L, names] of [[Ln, NN], [Ls, SN]]) for (const rm of L.rooms) { rm.type = names[(R() * names.length) | 0]; if (rm.force) rm.type = rm.force; rm.label = (rm.type === 'réserve' || rm.type === 'chambre froide' || rm.type === 'pharmacie' || rm.type === 'bijouterie' ? 'la ' : rm.type === 'toilettes' || rm.type === 'vestiaires' ? 'les ' : 'le ') + rm.type; if (rm.type === 'boutique de vêtements') rm.label = 'la boutique de vêtements';
         rm.B = rm.z1 <= HB.z0 + 0.1 ? NB : SB; H.furnishHyper(K, rm, PK, HMAX, rm.B === NB ? 3.6 : 4.2); }
       H.doorFrames(K, Ln.rooms.concat(Ls.rooms), PK, 3.6);
       // portes d'entrée principales (chaînées) au sud de la galerie
@@ -4656,16 +4679,18 @@ H.AU = (function () {
   H.MAPS.foret = {
     id: 'foret', n: 6, exitMode: true, seed: 13, name: 'La forêt', full: 'Forêt de la Maïris', place: 'Massif de l\'Esterel · un camping fermé en 1998', col: '#8fbf6a',
     monster: 'cerf', storm: true, rain: 0.55, sky: { top: 0x04060a, hor: 0x12161a, cloud: 0.75 }, where: 'la forêt', exitWord: 'Sentier de sortie', fog: [0x090c0e, 0.034], light: [0x4c5c72, 0x11100d, 0.88, 0xa6bce0, 0.6], maxHides: 70, maxLights: 6,
-    pitch: 'Des sentiers dans le brouillard, un camping abandonné, un lac noir. Un seul passage redescend vers la route : sentier, faille, vieille galerie… jamais au même endroit.',
+    pitch: 'Des sentiers dans le brouillard, un camping abandonné. Le projecteur de la tour de guet montrera le seul passage qui redescend… s\'il retrouve sa batterie. Et les clés de la voiture sont tombées quelque part.',
+    startSub: 'Les clés de la voiture sont tombées en courant. Et là-haut, sur la tour de guet, il y a un vieux projecteur.',
     slam: 'Le chemin par où vous êtes venus a disparu dans le brouillard.',
-    story({ G }) { return { intro: [['Esterel, 4 h du matin.', 'Le camping des Chênes-Lièges, fermé depuis l\'été 98. Votre voiture a calé en bas du chemin. Le brouillard monte.'], ['Huit passages.', 'Des sentiers, des failles, une galerie de mine. Un seul redescend au parking du col. Les autres finissent dans les ravins.'], ['Dernière fois.', 'C\'est ici qu\'il est né. C\'est ici qu\'il faut le semer.']], outro: ['Le jour se lève.', 'Les phares de la voiture, la route du col. Derrière vous, la forêt se tait. Il vous a laissés partir… ou il vous attend ailleurs.', 'Fin. Pour l\'instant.'], steps: [{ t: 'Trouve la seule vraie sortie : elle peut être n\'importe où. Lis les notes, fouille, ne crois pas les panneaux.', at: () => null, done: () => G.me.esc }], items: {}, reveal: { step: 0, time: 22, x: 0, z: 0, msg: 'Un cri dans le brouillard. Les grillons se taisent tous en même temps.', lair: true } }; },
+    story({ G }) { return { intro: [['Esterel, 4 h du matin.', 'Le camping des Chênes-Lièges, fermé depuis l\'été 98. Votre voiture a calé en bas du chemin. Le brouillard monte.'], ['Huit passages.', 'Des sentiers, des failles, une galerie de mine. Un seul redescend au parking du col. Les autres finissent dans les ravins.'], ['Les clés.', 'En courant, tu as perdu les clés de la voiture. Là-haut, sur la tour de guet, il y a un vieux projecteur : allumé, il montrerait le chemin.'], ['Dernière fois.', 'C\'est ici qu\'il est né. C\'est ici qu\'il faut le semer.']], outro: ['Le jour se lève.', 'Les phares de la voiture, la route du col. Derrière vous, la forêt se tait. Il vous a laissés partir… ou il vous attend ailleurs.', 'Fin. Pour l\'instant.'], steps: [{ get t() { const o = H.questObjective && H.questObjective(); return o ? o.t : 'Trouve la seule vraie sortie.'; }, at: () => { const o = H.questObjective && H.questObjective(); return o ? o.at : null; }, done: () => G.me.esc }], items: {}, reveal: { step: 0, time: 22, x: 0, z: 0, msg: 'Un cri dans le brouillard. Les grillons se taisent tous en même temps.', lair: true } }; },
     notes: [
       ['Panneau du camping', 'CAMPING DES CHÊNES-LIÈGES — FERMÉ\nSuite aux disparitions de l\'été 98, la préfecture interdit l\'accès au massif la nuit.'],
       ['Carte déchirée', 'Des sentiers, des failles, la vieille galerie de la mine, une buse sous la piste.\nUn seul passage redescend au parking du col. Les autres finissent dans les ravins.\nAu parking, on laisse les phares allumés.'],
       ['Carnet de randonneur', 'Le brouillard monte d\'un coup. Les grillons s\'arrêtent.\nQuelque chose marche à côté du sentier, au même rythme que moi.'],
       ['Mot du garde forestier', 'Si vous voyez une silhouette immobile entre les arbres, ne la fixez pas.\nElle n\'aime pas qu\'on la regarde.'],
-      ['Page de journal', 'On a trouvé la tente de Léa ouverte. Ses chaussures devant.\nPersonne ne marche pieds nus ici.']
-    ],
+      ['Page de journal', 'On a trouvé la tente de Léa ouverte. Ses chaussures devant.\nPersonne ne marche pieds nus ici.'],
+      ['Carnet du garde (suite)', 'Le projecteur de la tour de guet marche sur batterie : boîtier au pied de la tour, câble jusqu\'en haut. Allumé, il éclaire le seul sentier qui redescend au col.\nQuelqu\'un a arraché le câble.']
+    ], noteClues: { 5: 'tour' },
     build(K) { const { W, M, R, V3, add, boxG, solid, circ, hide, sp, halo, sign, wall, house, tree } = K; HMAX.n = 0;
       const S = 200; W.walk.push({ x0: -S, z0: -S, x1: S, z1: S }); K.ground(-S - 40, -S - 40, S + 40, S + 40, M.soilF, 5, 0); const redRock = M.rockR; redRock.side = THREE.DoubleSide; // l'Esterel : rhyolite rouge
       W.groundSurf = () => 'dirt';
@@ -4760,7 +4785,7 @@ H.AU = (function () {
         PK.part(PK.bx(4.2, 0.12, 4.2), PK.PM.woodG, 0, 9.1, 0); for (const [x0, z0, x1, z1] of [[-2, -2, 2, -2], [2, -2, 2, 2], [-2, 2, -2, -2]]) { PK.part(PK.tube([[x0, 10.1, z0], [x1, 10.1, z1]], 0.05, 2, 5), PK.PM.woodV); for (let f = 0; f <= 1.001; f += 0.25) PK.part(PK.cyl(0.04, 0.04, 1.0, 5), PK.PM.woodV, x0 + (x1 - x0) * f, 9.65, z0 + (z1 - z0) * f); }
         PK.part(new THREE.ConeGeometry(3.2, 1.2, 4), PK.PM.rusty, 0, 11.9, 0, 0, Math.PI / 4, 0); for (const [dx, dz] of [[-1.9, -1.9], [1.9, -1.9], [-1.9, 1.9], [1.9, 1.9]]) PK.part(PK.cyl(0.05, 0.05, 1.8, 5), PK.PM.woodV, dx, 10.9, dz);
         for (const sx of [-0.25, 0.25]) PK.part(PK.tube([[sx, 0, 2.6], [sx, 9.1, 2.0]], 0.035, 2, 5), PK.PM.woodV); for (let y = 0.3; y < 9; y += 0.32) { const f = y / 9.1; PK.part(PK.cyl(0.025, 0.025, 0.5, 5), PK.PM.woodV, 0, y, 2.6 - f * 0.6, 0, 0, Math.PI / 2); }
-        PK.stickFigure(t.x + 1.6, 6.5, t.z + 1.75, 0, 1.0);
+        PK.stickFigure(t.x + 1.6, 6.5, t.z + 1.75, 0, 1.0); if (H.qProps) H.qProps.tower(K, PK, t, W); /* boîtier, projecteur et faisceau (quests.js) */
         if (HMAX.n < 70) { HMAX.n++; hide('tour', 'sous la tour de guet, contre un pied', 'crouch', [t.x, 0.7, t.z], [t.x, t.z + 3.4], [t.x, t.z + 3.2], Math.PI); } sp(t.x + 3, 0.02, t.z, 'tour'); }
       // chapelle en ruine, mannequin de procession
       { const c = P('chapelle'); wall(c.x - 5, c.z - 4, c.x + 5, c.z - 4, 4.5, M.stone, 0.6, [[c.x - 1, c.x + 1]], { noLintel: true }); wall(c.x - 5, c.z + 4, c.x + 5, c.z + 4, 3, M.stone, 0.6); wall(c.x - 5, c.z - 4, c.x - 5, c.z + 4, 3.8, M.stone, 0.6); wall(c.x + 5, c.z - 4, c.x + 5, c.z + 1, 2.2, M.stone, 0.6);
@@ -4805,7 +4830,7 @@ H.AU = (function () {
           const L = new THREE.SpotLight(0xfff0d0, deep ? 26 : 30, 40, deep ? 0.55 : 0.4, 0.6, 1.3), t = new THREE.Object3D(); L.position.set(x, y, z); t.position.set(x + nx * 14, deep ? 0.5 : 0, z + nz * 14); K.root.add(L); K.root.add(t); L.target = t;
           const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: H.TEX.halo, color: 0xffe2b0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 })); g.scale.set(deep ? 2.2 : 3.2, deep ? 2.2 : 3.2, 1); g.position.set(x + nx * 0.3, y, z + nz * 0.3); K.root.add(g); return; }
         // la voiture du parking, capot vers la forêt, phares allumés (l'avant de la citadine est son +x)
-        const cx = e.fx - nx * 17, cz = e.fz - nz * 17, car = PK.group(() => PK.citadine(0, 0, 0, PK.PM.enamelB)); car.position.set(cx, 0, cz); car.rotation.y = ry - Math.PI / 2; K.root.add(car);
+        const cx = e.fx - nx * 17, cz = e.fz - nz * 17, car = PK.group(() => PK.citadine(0, 0, 0, PK.PM.enamelB)); W.carPos = { x: cx, z: cz }; car.position.set(cx, 0, cz); car.rotation.y = ry - Math.PI / 2; K.root.add(car);
         for (const sx of [-0.55, 0.55]) { const hx = cx + nx * 1.95 + nz * sx, hz = cz + nz * 1.95 - nx * sx, L = new THREE.SpotLight(0xfff4dd, 40, 50, 0.45, 0.5, 1.2), t = new THREE.Object3D(); L.position.set(hx, 0.7, hz); t.position.set(hx + nx * 22, 0, hz + nz * 22); K.root.add(L); K.root.add(t); L.target = t;
           const hg = new THREE.Sprite(new THREE.SpriteMaterial({ map: H.TEX.halo, color: 0xfff0d0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); hg.scale.set(1.1, 1.1, 1); hg.position.set(hx + nx * 0.06, 0.68, hz + nz * 0.06); K.root.add(hg); } };
       H.scatter(K, { x0: -S, z0: -S, x1: S, z1: S }, 'forest'); W.menuCam = { x: 0, z: 0, rx: 26, rz: 22, y: 6 }; W.rooms = [];
@@ -5564,10 +5589,10 @@ H.NET = (function () {
     G.menu = false; G.jump = 0; G.nv = false; if (G.jsL) G.jsL.visible = false; phantom.visible = false; cam.rotation.z = 0; G.lampHS = 0; G.lampCut = 0; G.lf = null; G.subl = 0; G.sublT = 0; G.phCeil = null; phantom.rotation.z = 0; G.manqTold = G.veuveTold = false; if (H.resetPowers) H.resetPowers(); G.stalk = null; G.monSnap = 0; G.dead = false; G.spect = null; G.subQ = []; if (H.director) H.director.reset();
     G.netT = 0; G.monT = 0; G.W.bellT = 0; G.W.swingT = 0; G.stats = { start: performance.now(), scares: 0, notes: 0 };
     H.hud.start(); H.hud.tuto(); if (G.storyMode) H.setupStory();
-    H.subtitle(G.amMonster ? 'Tu es ' + H.monN() + '. Trouve-les. Tous.' : (W.def.full + '. ' + (W.def.exitMode ? (W.def.exitWord ? 'Un seul passage redescend. Il change à chaque fois.' : 'Une seule issue mène dehors. Elle peut être n\'importe où.') : 'Minuit passé.')), 4);
+    H.subtitle(G.amMonster ? 'Tu es ' + H.monN() + '. Trouve-les. Tous.' : (W.def.full + '. ' + (W.def.exitMode ? (W.def.startSub || (W.def.exitWord ? 'Un seul passage redescend. Il change à chaque fois.' : 'Une seule issue mène dehors. Elle peut être n\'importe où.')) : 'Minuit passé.')), 4);
     if (!G.amMonster && !G.storyMode) setTimeout(H.slam, 5200);
   };
-  H.slam = function () { if (!G.on) return; const gp = W.gate ? W.gate.b0 : (W.slamAt || W.start); H.AU.bang({ x: gp.x, y: 1.5, z: gp.z }, 1.6); H.AU.metal({ x: W.inter.chaine.x, y: 1.2, z: W.inter.chaine.z }, 1.3); G.shake = 0.8; H.subtitle(W.def.slam || 'Le portail vient de claquer derrière vous. Il est fermé.', 4); H.vibe(160); };
+  H.slam = function () { if (!G.on) return; const gp = W.gate ? W.gate.b0 : (W.slamAt || W.start); H.AU.bang({ x: gp.x, y: 1.5, z: gp.z }, 1.6); { const c = W.inter.chaine || gp; H.AU.metal({ x: c.x, y: 1.2, z: c.z }, 1.3); } G.shake = 0.8; H.subtitle(W.def.slam || 'Le portail vient de claquer derrière vous. Il est fermé.', 4); H.vibe(160); };
   H.endGame = function () { G.on = false; if (G.draft) { G.draft.stop(); G.draft = null; } if (G.genSnd) { G.genSnd.stop(); G.genSnd = null; } if (G.ringing && G.ringing.stop) { G.ringing.stop(); G.ringing = null; } H.hud.stop(); for (const id in G.players) disposePlayer(G.players[id]); G.players = {}; monMesh.visible = false; G.xrayMon.visible = false; H.menuScene(true); };
   function disposePlayer(p) { if (p.body) scene.remove(p.body); if (p.light) { scene.remove(p.light); scene.remove(p.lt); } }
 
@@ -5611,7 +5636,7 @@ H.NET = (function () {
     H.hud.frame(dt);
     if (H.noRender) return; /* tests à plusieurs pages : la logique tourne, l'image ne se dessine pas */
     shUpd(); if (H.FX.active) H.FX.render(dt, G.t); else R.render(scene, cam);
-    if (H.liveFeed) H.liveFeed(R);
+    if (H.liveFeed) H.liveFeed(R); if (H.cctvFeed) H.cctvFeed(R);
   }
   G.fear = 0;
 
@@ -5840,6 +5865,7 @@ H.NET = (function () {
 
   // ---------- objets ----------
   H.ITEMS = { essence: { name: 'Bidon d\'essence', heavy: true }, bougie: { name: 'Bougie d\'allumage' }, coupe: { name: 'Coupe-boulons' }, batterie: { name: 'Batterie de camion', heavy: true }, cable: { name: 'Câble d\'antenne' }, manivelle: { name: 'Manivelle' }, cle: { name: 'Clé du portail' },
+    plan: { name: 'Morceau du plan', pocket: true }, trousseau: { name: 'Trousseau du concierge' }, fusible: { name: 'Fusible du tableau' }, enrouleur: { name: 'Enrouleur de câble' }, clesv: { name: 'Clés de la voiture' },
     piles: { name: 'Piles', pocket: true }, fusee: { name: 'Fusée de détresse', pocket: true }, bouteille: { name: 'Bouteille vide', pocket: true } };
   H.takeItem = function (i) {
     const me = G.me, def = H.ITEMS[i.kind] || { pocket: true };
@@ -6009,11 +6035,17 @@ H.NET = (function () {
     const kinds = ['piles', 'piles', 'piles', 'piles', 'piles', 'fusee', 'fusee', 'fusee', 'bouteille', 'bouteille', 'bouteille', 'bouteille'];
     const notes = (w.def.notes || []).map((n, i) => ({ kind: 'note', note: i }));
     const spots = w.spawns.slice(); for (let i = spots.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [spots[i], spots[j]] = [spots[j], spots[i]]; }
-    let id = 0; for (const it of kinds.map(k => ({ kind: k })).concat(notes)) { const s = spots.pop(); if (!s) break; spawnItem(Object.assign(it, { id: 'i' + (id++), x: s.x, y: s.y, z: s.z })); }
     G.inters = [];
+    /* la chaîne de pièces propre à la map (quests.js) se place d'abord : elle prend les places qu'il lui faut */
+    if (H.questSetup) H.questSetup(w, OB, spots);
+    let id = 0; for (const it of kinds.map(k => ({ kind: k })).concat(notes)) { const s = spots.pop(); if (!s) break; spawnItem(Object.assign(it, { id: 'i' + (id++), x: s.x, y: s.y, z: s.z })); }
     // chaque issue a son allure et ses mots : porte, trappe, fenêtre, échelle, planches, rideau, faille, galerie… (voir exits.js)
-    w.exits.forEach((e, i) => G.inters.push({ x: e.x, z: e.z, y: e.iy != null ? e.iy : 1.2, r: e.ir || 2.3, label: () => OB.checked[i] && i !== OB.exit ? (e.dead || (w.def.exitWord ? 'Sentier sans issue' : 'Porte condamnée')) : (i === OB.exit && OB.found ? 'SORTIR' : (e.label || w.def.exitWord || 'Porte de sortie')), hold: e.hold || 1.4, can: () => true,
-      run: () => { if (i === OB.exit) { if (!OB.found) H.doAct('exitFound', { i, by: G.me.id }); H.doAct('esc', { who: G.me.id, how: 'sortie' }); } else { H.doAct('exitFake', { i }); const sp = { x: e.x, y: e.iy != null ? e.iy : 1.2, z: e.z }; if (e.snd === 'creak') { H.AU.creak(sp, 0.7); H.AU.knock(sp, 1); } else if (e.snd === 'rockfall') H.AU.rockfall(sp, 0.5); else H.AU.metal(sp, 0.6); H.subtitle(e.fake || 'Condamnée. Il y a des parpaings derrière.', 3); } } }));
+    /* la vraie issue : tant qu'il manque une pièce de la chaîne, elle se reconnaît (on la note) mais ne s'ouvre pas */
+    const lockOf = e => H.questLock ? H.questLock(e) : null;
+    w.exits.forEach((e, i) => G.inters.push({ x: e.x, z: e.z, y: e.iy != null ? e.iy : 1.2, r: e.ir || 2.3,
+      label: () => { if (OB.checked[i] && i !== OB.exit) return e.dead || (w.def.exitWord ? 'Sentier sans issue' : 'Porte condamnée'); if (i === OB.exit && OB.found) { const lk = lockOf(e); return lk ? lk.label : 'SORTIR'; } return e.label || w.def.exitWord || 'Porte de sortie'; }, hold: e.hold || 1.4, can: () => true,
+      run: () => { if (i === OB.exit) { const lk = lockOf(e); if (lk) { if (lk.act) { H.doAct(lk.act, lk.d); return; } if (!OB.found) H.doAct('exitSeen', { i, by: G.me.id }); if (lk.clue && !OB.known[lk.clue]) H.doAct('clue', { k: lk.clue }); H.AU.knock({ x: e.x, y: 1.2, z: e.z }, 0.5); H.subtitle(lk.msg, 5); return; }
+          if (!OB.found) H.doAct('exitFound', { i, by: G.me.id }); H.doAct('esc', { who: G.me.id, how: 'sortie' }); } else { H.doAct('exitFake', { i }); const sp = { x: e.x, y: e.iy != null ? e.iy : 1.2, z: e.z }; if (e.snd === 'creak') { H.AU.creak(sp, 0.7); H.AU.knock(sp, 1); } else if (e.snd === 'rockfall') H.AU.rockfall(sp, 0.5); else H.AU.metal(sp, 0.6); H.subtitle(e.fake || 'Condamnée. Il y a des parpaings derrière.', 3); } } }));
     G.carnetOpen = false;
   }
   H.setupObjectives = function () {
@@ -6061,7 +6093,7 @@ H.NET = (function () {
     const OB = G.OB, K = OB.known, L = [];
     if (OB.exitMode) { const w = W(), ck = Object.keys(OB.checked); L.push(['Trouver la sortie', w.def.exitWord ? 'Un seul passage redescend : sentier, faille, galerie, échelons, buse… Les panneaux SORTIE ne disent pas tous la vérité.' : 'Une seule issue mène dehors : porte, porte de service, fenêtre, trappe, échelle, planches clouées… Les panneaux SORTIE ne disent pas tous la vérité.', false]);
       if (ck.length) L.push([w.def.exitWord ? 'Passages sans issue' : 'Issues condamnées', ck.length + ' sur ' + (w.exits.length - 1) + ' : ' + ck.map(i => w.exits[i].where).join(' ; ') + '.', false]);
-      if (OB.found) L.push(['La vraie sortie', w.exits[OB.exit].where + (OB.foundBy ? ' (trouvée par ' + OB.foundBy + ')' : '') + '.', false]); return L; }
+      if (OB.found) L.push(['La vraie sortie', w.exits[OB.exit].where + (OB.foundBy ? ' (trouvée par ' + OB.foundBy + ')' : '') + '.', false]); if (H.questCarnet) L.push(...H.questCarnet()); return L; }
     L.push(['Sortir d\'ici', 'Le portail s\'est refermé. Il doit y avoir un autre moyen.', false]);
     if (K.groupe || K.chaine || K.portailHS) L.push([ROUTES.portail, !OB.routes.portail ? 'Moteur brûlé : impossible.' : `Groupe électrogène : ${OB.gen.essence ? '✓' : '✗'} essence, ${OB.gen.bougie ? '✓' : '✗'} bougie${OB.gen.on ? ' · en marche' : ''}. Chaîne : ${OB.chain || OB.lock ? 'ouverte' : X('cle') + ' ou coupe-boulons'}.`, !OB.routes.portail]);
     if (K.radio || K.radioHS) L.push([ROUTES.radio, !OB.routes.radio ? 'Éventrée : impossible.' : OB.radio.called ? 'Secours appelés : tenir jusqu\'à leur arrivée au portail.' : `Il lui faut : ${OB.radio.batterie ? '✓' : '✗'} une batterie, ${OB.radio.cable ? '✓' : '✗'} le câble d'antenne.`, !OB.routes.radio]);
@@ -6095,11 +6127,34 @@ H.NET = (function () {
         const t = new THREE.Mesh(new THREE.CylinderGeometry(0.0074, 0.0074, 0.012, 12), m(0xb87a2e)); t.rotation.set(Math.PI / 2, 0, ry); t.position.set(px + Math.sin(ry) * 0.02, 0.0072, pz + Math.cos(ry) * 0.02); g.add(t); } }
     else if (k === 'fusee') { cyl(0.025, 0.3, 0xd62a1a, 0, 0.025, 0, 0, Math.PI / 2); }
     else if (k === 'bouteille') { cyl(0.04, 0.22, 0x2c5a3a, 0, 0.04, 0, 0, Math.PI / 2); }
+    // pièces des chaînes (quests.js)
+    else if (k === 'plan') { // morceau de plan d'évacuation : papier imprimé (bandeau vert, salles, couloirs), plié en deux, bord déchiré
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.13), planScrapMat()); p.rotation.x = -Math.PI / 2; p.position.set(0, 0.006, 0.04); g.add(p); const p2 = p.clone(); p2.rotation.x = -Math.PI / 2 + 0.5; p2.position.set(0, 0.03, -0.055); p2.material = planScrapMat(true); g.add(p2); }
+    else if (k === 'trousseau') { // grosse boucle de fer, cinq clés de tailles différentes, étiquette en carton
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.005, 6, 18), m(0x6b6a66)); ring.rotation.x = Math.PI / 2; ring.position.y = 0.006; g.add(ring);
+      for (let i = 0; i < 5; i++) { const a = -0.9 + i * 0.42, L = 0.06 + (i % 3) * 0.018, kx = Math.cos(a) * 0.045, kz = Math.sin(a) * 0.045, k2 = new THREE.Group(); k2.position.set(kx, 0.006, kz); k2.rotation.y = -a;
+        const c = i === 2 ? 0xb8974a : 0x8c8a82; const h = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.004, 10), m(c)); h.position.x = 0.016; k2.add(h); const sh = new THREE.Mesh(new THREE.BoxGeometry(L, 0.004, 0.007), m(c)); sh.position.x = 0.016 + L / 2 + 0.008; k2.add(sh); const bt = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.004, 0.014), m(c)); bt.position.set(0.016 + L, 0, 0.008); k2.add(bt); g.add(k2); }
+      const tg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.002, 0.03), m(0xcbb98e)); tg.position.set(-0.06, 0.004, 0.02); tg.rotation.y = 0.5; g.add(tg); }
+    else if (k === 'fusible') { // fusible à couteaux : corps en céramique, deux lames de laiton, voyant rouge
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.12), m(0xc4bdae)); b.position.y = 0.025; g.add(b); for (const sz of [-0.075, 0.075]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.006, 0.035), m(0xb08a3e)); l.position.set(0, 0.025, sz); g.add(l); }
+      const v = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.012, 0.02), m(0xa82018, 0x300000)); v.position.set(0, 0.044, 0); g.add(v); }
+    else if (k === 'enrouleur') { // enrouleur de câble orange, prise au bout
+      for (const sz of [-0.1, 0.1]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.018, 16), m(0xd86a14)); d.rotation.x = Math.PI / 2; d.position.set(0, 0.17, sz); g.add(d); }
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.19, 14), m(0xb0520c)); hub.rotation.x = Math.PI / 2; hub.position.y = 0.17; g.add(hub); box(0.03, 0.12, 0.03, 0x222222, 0, 0.3, 0); const pl = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.008, 5, 12, 2.2), m(0xd86a14)); pl.position.set(0.12, 0.05, 0.05); pl.rotation.x = Math.PI / 2; g.add(pl); box(0.04, 0.03, 0.05, 0x222222, 0.22, 0.0, 0.0); }
+    else if (k === 'clesv') { // clés de voiture : télécommande noire, deux clés, anneau, petite étiquette rouge
+      box(0.035, 0.012, 0.06, 0x141414, 0, 0, 0); box(0.014, 0.004, 0.06, 0x9a9a96, 0.004, 0.004, 0.06); const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.003, 5, 12), m(0x9a9a96)); r2.rotation.x = Math.PI / 2; r2.position.set(-0.01, 0.006, -0.045); g.add(r2);
+      box(0.012, 0.004, 0.045, 0x8c8a82, -0.03, 0.002, -0.07); box(0.03, 0.003, 0.02, 0xb3191b, 0.01, 0.002, -0.075); }
     else if (k === 'note') { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.26), new THREE.MeshStandardMaterial({ color: 0xe8e2cc, roughness: 0.9, emissive: 0x403c30, emissiveIntensity: 0.3, side: THREE.DoubleSide })); p.rotation.x = -Math.PI / 2; p.rotation.z = Math.random(); p.position.y = 0.005; g.add(p); }
     g.traverse(o => { if (o.isMesh) o.castShadow = true; });
     if (k !== 'essence' && k !== 'batterie') { const sp = new THREE.Sprite(glintMat()); sp.scale.setScalar(0.001); sp.position.y = new THREE.Box3().setFromObject(g).max.y + 0.012; sp.visible = false; sp.renderOrder = 5; g.add(sp); g.userData.glint = sp; }
     return g;
   }
+  // papier du plan d'évacuation (ce qu'on voit par terre) : imprimé vert et blanc, bord déchiré
+  const pmCache = {}; function planScrapMat(b) { const key = b ? 'b' : 'a'; if (pmCache[key]) return pmCache[key]; const c = document.createElement('canvas'); c.width = 256; c.height = 112; const x = c.getContext('2d');
+    x.fillStyle = '#ece6d4'; x.beginPath(); x.moveTo(0, 0); for (let i = 0; i <= 16; i++) x.lineTo(i * 16, b ? 6 + Math.random() * 8 : 0); x.lineTo(256, 112); for (let i = 16; i >= 0; i--) x.lineTo(i * 16, b ? 112 : 104 + Math.random() * 8); x.closePath(); x.fill();
+    x.fillStyle = '#1f8a4c'; if (!b) x.fillRect(0, 0, 256, 18); x.fillStyle = '#cfe2c4'; x.fillRect(20, 50, 220, 12); x.fillRect(120, 22, 12, 80); x.strokeStyle = '#3a372f'; x.lineWidth = 2; for (let i = 0; i < 6; i++) x.strokeRect(14 + i * 38, b ? 20 : 26, 34, 22); for (let i = 0; i < 5; i++) x.strokeRect(20 + i * 44, 68, 40, 28);
+    x.fillStyle = '#1f8a4c'; x.fillRect(236, 42, 12, 12); x.strokeStyle = '#c0161b'; x.lineWidth = 3; x.beginPath(); x.moveTo(60, 70); x.lineTo(80, 92); x.moveTo(80, 70); x.lineTo(60, 92); x.stroke();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (pmCache[key] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, emissive: 0x403c30, emissiveIntensity: 0.3, emissiveMap: t })); }
   let gTex = null; function glintMat() { if (!gTex) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); // éclat net : petit cœur + rayons fins (rien à voir avec la poussière ronde qui flotte)
       const gr = x.createRadialGradient(32, 32, 0, 32, 32, 6); gr.addColorStop(0, 'rgba(255,252,240,1)'); gr.addColorStop(1, 'rgba(255,236,200,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); x.globalCompositeOperation = 'lighter';
       const ray = (a, L, w, al) => { const dx = Math.cos(a), dy = Math.sin(a), l = x.createLinearGradient(32 - dx * L, 32 - dy * L, 32 + dx * L, 32 + dy * L); l.addColorStop(0, 'rgba(255,246,220,0)'); l.addColorStop(0.5, 'rgba(255,248,232,' + al + ')'); l.addColorStop(1, 'rgba(255,246,220,0)'); x.strokeStyle = l; x.lineWidth = w; x.beginPath(); x.moveTo(32 - dx * L, 32 - dy * L); x.lineTo(32 + dx * L, 32 + dy * L); x.stroke(); };
@@ -6116,8 +6171,9 @@ H.NET = (function () {
       sp.visible = sp.material.opacity > 0.015; if (sp.visible) { sp.scale.setScalar(0.08 + d * 0.026); sp.material.rotation = Math.sin(G.t * 0.7 + ph) * 0.25; } } };
   function spawnItem(it) {
     const def = H.ITEMS[it.kind] || { name: 'Note' }; it.name = it.kind === 'note' ? 'une note' : def.name; it.heavy = !!def.heavy; it.pocket = !!def.pocket;
-    it.mesh = itemMesh(it.kind); it.mesh.position.set(it.x, it.y, it.z); it.mesh.rotation.y = Math.random() * 6; G.scene.add(it.mesh); G.items.push(it); return it;
+    it.mesh = itemMesh(it.kind); it.mesh.position.set(it.x, it.y, it.z); it.mesh.rotation.y = it.rot != null ? it.rot : Math.random() * 6; G.scene.add(it.mesh); G.items.push(it); return it;
   }
+  H.spawnItem = spawnItem;
 
   // ---------- actions partagées (l'hôte décide, tout le monde applique) ----------
   /* En ligne, chaque décision de l'hôte porte un numéro (et l'époque de l'hôte) : un téléphone qui en rate une la redemande,
@@ -6141,8 +6197,8 @@ H.NET = (function () {
   H.apply = function (k, d, remote) {
     const OB = G.OB, me = G.me, w = W();
     switch (k) {
-      case 'take': { const i = G.items.find(x => x.id === d.item); if (!i || i.taken) return; i.taken = d.by; i.mesh.visible = false;
-        if (d.by === G.myId) { H.AU.pick(); if (i.kind === 'note') { G.stats.notes++; const n = H.noteText(i.note); H.hud.note(n[0], n[1]); if (i.note === 'code') H.doAct('clue', { k: 'code' }); if (i.note === 6) H.doAct('clue', { k: 'radio' }); i.taken = 'read'; }
+      case 'take': { const i = G.items.find(x => x.id === d.item); if (!i || i.taken) return; if (H.questTake && H.questTake(i, d.by)) break; i.taken = d.by; i.mesh.visible = false;
+        if (d.by === G.myId) { H.AU.pick(); if (i.kind === 'note') { G.stats.notes++; const n = H.noteText(i.note); H.hud.note(n[0], n[1]); if (i.note === 'code') H.doAct('clue', { k: 'code' }); if (i.note === 6 && !w.def.exitMode) H.doAct('clue', { k: 'radio' }); { const nc = w.def.noteClues; if (nc && nc[i.note] && !OB.known[nc[i.note]]) H.doAct('clue', { k: nc[i.note] }); } i.taken = 'read'; }
           else if (i.pocket) { me.pocket[i.kind]++; if (!me.pocket[me.sel] || (i.kind === 'piles' && me.batt < 0.4)) me.sel = i.kind; H.subtitle('+1 ' + i.name, 1.4); }
           else { me.hand.push(i); H.subtitle('Tu portes : ' + i.name + (i.heavy ? ' (lourd : impossible de courir)' : ''), 2.2); } }
         if (i.kind === 'note') { i.mesh.visible = true; i.taken = null; if (d.by === G.myId) i.read = true; }
@@ -6163,11 +6219,12 @@ H.NET = (function () {
       case 'cutGrille': OB.puits.grille = true; H.AU.metal({ x: w.inter.puits.x, y: 1, z: w.inter.puits.z }, 1.2); if (G.host) H.makeNoise(w.inter.puits.x, w.inter.puits.z, 18); H.subtitle(X('grilleSnd'), 2); progress(); break;
       case 'exitFound': { OB.found = true; const p = pl(d.by), e = w.exits[d.i]; OB.foundBy = p ? p.name : ''; if (G.host) H.makeNoise(e.x, e.z, 45); H.AU.gate({ x: e.x, y: 1.5, z: e.z }); if (!(p && p.local)) { H.subtitle((p ? p.name : 'Quelqu\'un') + ' a trouvé la vraie sortie : ' + e.where + ' !', 5); H.vibe(120); } H.hud.carnetPing(); break; }
       case 'exitFake': OB.checked[d.i] = 1; H.hud.carnetPing(); break;
+      case 'exitSeen': { if (OB.found) break; OB.found = true; const p = pl(d.by), e = w.exits[d.i]; OB.foundBy = p ? p.name : ''; if (!(p && p.local)) { H.subtitle((p ? p.name : 'Quelqu\'un') + ' a trouvé la vraie sortie : ' + e.where + '. Mais elle ne s\'ouvre pas.', 5); H.vibe(80); } H.hud.carnetPing(); break; }
       case 'mimic': case 'prank': case 'stalkGone': if (d.who === G.myId && H.monTrick) H.monTrick(k, d); break;
       case 'mfx': if (H.monFx) H.monFx(d); break;
       case 'phase': if (H.director && !G.host) H.director.set(d.ph, true); break;
       case 'clue': OB.known[d.k] = 1; if (d.k === 'code') OB.codeKnown = true; H.hud.carnetPing(); break;
-      case 'esc': { const p = pl(d.who); if (!p) return; p.esc = true; if (p.local) { H.subtitle(d.how === 'puits' ? X('exitPuits') : d.how === 'sortie' ? 'Tu pousses la porte. L\'air froid. Dehors.' : 'Tu passes le portail. Dehors.', 4); H.leaveHideSafe(); } else H.subtitle(p.name + ' est sorti !', 3); H.checkEnd(); break; }
+      case 'esc': { const p = pl(d.who); if (!p) return; p.esc = true; if (p.local) { H.subtitle(d.how === 'puits' ? X('exitPuits') : d.how === 'sortie' ? ((H.questEsc && H.questEsc()) || 'Tu pousses la porte. L\'air froid. Dehors.') : 'Tu passes le portail. Dehors.', 4); H.leaveHideSafe(); } else H.subtitle(p.name + ' est sorti !', 3); H.checkEnd(); break; }
       case 'grab': { const p = pl(d.who); if (!p) return; if (p.local) { if (me.hid) H.leaveHideSafe(true); if (d.palm && me.char.id === 'zoul') H.hud.qte('PAUME !', 1.0, () => H.doAct('palm', { who: me.id })); }
         const M = G.mon; if (!M.ai || G.host) { M.mode = 'grab'; M.grabT = 1.6; } break; }
       case 'palm': { if (G.pending) G.pending.cancel = true; stunMon(4); if (H.powerFx) H.powerFx({ k: 'palm', who: d.who }); const p = pl(d.who); H.subtitle((p ? p.name : '') + ' lève la paume. ' + H.monN(true) + ' se fige.', 3); if (p && p.local) { me.cd = me.char.talent.cd; H.AU.whoosh(); } break; }
@@ -6196,6 +6253,7 @@ H.NET = (function () {
       case 'screech': if (!G.amMonster) { H.AU.screech({ x: d.x, y: 2, z: d.z }, 1.2); G.shake = 1.2; H.subtitle('Un hurlement déchire la nuit.', 2); } break;
       case 'spot': G.monSnap = 0.75; if (!G.amMonster) H.AU.monCry({ x: G.mon.x, y: 2.4, z: G.mon.z }, 1.1); if (d.who === G.myId) { H.AU.stinger(0.7); H.subtitle((H.monF() ? 'Elle' : 'Il') + ' t\'a vu. COURS.', 2.5); H.vibe(200); } break;
       case 'end': H.showEnd(d); break;
+      default: if (H.questApply) H.questApply(k, d);
     }
   };
   function stunMon(s) { const M = G.mon; M.stun = Math.max(M.stun || 0, s); M.mode = M.ai ? 'search' : M.mode; M.path = null; M.sc = { x: M.x, z: M.z }; M.timer = 6; if (G.pending) G.pending.cancel = true; }
@@ -6213,7 +6271,7 @@ H.NET = (function () {
   };
   H.updateObjectives = function (dt) {
     const OB = G.OB, me = G.me; if (!OB) return;
-    H.updateProj(dt); H.updatePending(dt);
+    H.updateProj(dt); H.updatePending(dt); if (H.questUpdate) H.questUpdate(dt);
     // secours
     if (OB.radio.called && OB.rescueT > 0) { OB.rescueT -= dt; if (OB.rescueT <= 0 && (G.mode === 'solo' || G.host)) H.doAct('rescue', {}); }
     // sortie par le portail
@@ -6674,9 +6732,10 @@ H.NET = (function () {
   };
   // ligne d'objectif (histoire : l'étape ; partie libre : ce que dit le carnet)
   H.objective = function () {
-    if (G.amMonster) return { t: 'Attrape-les avant qu\'ils sortent. Touche « Fouiller » devant une cachette.' };
+    if (G.amMonster) { const qo = H.questObjective && H.questObjective(); return { t: qo && qo.t ? qo.t + ' « Fouiller » devant une cachette.' : 'Attrape-les avant qu\'ils sortent. Touche « Fouiller » devant une cachette.' }; }
     if (G.st) { const STEPS = chapter().steps; if (STEPS[G.st.i]) { const s = STEPS[G.st.i]; return { t: s.t, at: s.at() }; } }
     const OB = G.OB; if (!OB) return null; const w = G.W, ch = w.inter.chaine;
+    if (OB.exitMode && OB.q && H.questObjective) { const qo = H.questObjective(); if (qo) return qo; }
     if (OB.exitMode) return { t: OB.found ? 'La sortie est trouvée : ' + w.exits[OB.exit].where + '. Rejoins-la !' : (w.def.exitWord ? 'Trouvez le seul vrai passage : sentier, faille, galerie… Les panneaux mentent.' : 'Trouvez la seule vraie sortie : porte, trappe, fenêtre, échelle… Les panneaux mentent.') };
     const L = H.carnet().slice(1).filter(l => !l[2]);
     if (G.me.hand.length) { const k = G.me.hand[0].kind; const dest = { essence: w.inter.groupe, bougie: w.inter.groupe, batterie: w.inter.radio, cable: w.inter.radio, manivelle: w.inter.puits, cle: ch, coupe: OB.routes.portail && !OB.chain && !OB.lock ? ch : w.inter.puits }[k]; return { t: 'Tu portes : ' + G.me.hand[0].name + '. Apporte-le où il sert.', at: dest || null }; }
@@ -6686,6 +6745,346 @@ H.NET = (function () {
     return { t: L[0][0] + ' : ' + L[0][1] };
   };
   Object.defineProperty(H, 'storyOutro', { get: () => chapter().outro });
+})();
+
+/* Les trois maps « trouver la sortie » ne sont plus seulement une course à la bonne porte : chacune a sa chaîne de pièces.
+   - Sanatorium : le plan d'évacuation déchiré en trois morceaux (chaque morceau raye les issues murées de sa partie du bâtiment)
+     et le trousseau du concierge, dans le tiroir 12 de la morgue, là où il dort. La vraie sortie est cadenassée.
+   - Hypermarché : deux fusibles à remettre dans le tableau général ; le courant revient (néons, annonce, verrouillage des issues),
+     et au PC sécurité les caméras montrent la seule issue qui donne dehors. Sans courant, rien ne s'ouvre.
+   - Forêt : la batterie et le câble du projecteur de la tour de guet ; son faisceau tombe sur le bon chemin.
+     Et les clés de la voiture, perdues en courant : sans elles, à quoi bon redescendre.
+   On peut toujours trouver la vraie sortie en essayant les issues une à une ; les pièces, elles, sont obligatoires pour l'ouvrir.
+   Tout ce qui change le monde passe par H.doAct (l'hôte décide, tout le monde applique, en ligne comme en solo). */
+(function () {
+  const G = H.G, V3 = THREE.Vector3, W = () => G.W;
+  const holding = k => G.me && G.me.hand.find(i => i.kind === k);
+  const pname = id => { const p = G.players[id]; return p ? p.name : 'Quelqu\'un'; };
+  const mine = id => id === G.myId;
+  const host = () => G.mode === 'solo' || G.host;
+  const exitE = () => W().exits[G.OB.exit];
+  const at = o => o ? { x: o.x != null ? o.x : o.ix, z: o.z != null ? o.z : o.iz } : null;
+  const Q = {};
+  const cur = () => { const w = W(); return (w && G.OB && G.OB.q && Q[w.def.id]) || null; };
+  H.quest = cur;
+  // un objet de la chaîne : où il est (par terre, ou dans les mains de quelqu'un)
+  const itemAt = k => { const i = G.items.find(i => i.kind === k && i.taken !== 'used' && i.taken !== 'read'); if (!i) return null; if (i.taken) { const p = G.players[i.taken]; return p ? { x: p.x, z: p.z, by: p } : null; } return { x: i.x, z: i.z }; };
+  const used = i => { if (!i) return; if (i.taken === G.myId) G.me.hand = G.me.hand.filter(x => x !== i); i.taken = 'used'; if (i.mesh) i.mesh.visible = false; };
+  const anim = []; // petites animations : tiroir, levier, projecteur
+  const tween = (dur, f, done) => { let t = 0; anim.push(dt => { t += dt; const k = Math.min(1, t / dur); f(k); if (k >= 1) { if (done) done(); return false; } }); };
+  const ease = k => 1 - Math.pow(1 - k, 3);
+
+  H.questSetup = function (w, OB, spots) {
+    anim.length = 0; G.cctv = null; const q = Q[w.def.id]; if (!q) return;
+    OB.q = q.init(); if (q.reset) q.reset(w);
+    const take = (f, fb) => { let i = spots.findIndex(f); if (i < 0) i = spots.findIndex(fb || (() => true)); return i < 0 ? null : spots.splice(i, 1)[0]; };
+    q.setup(w, OB, take); progress();
+  };
+  H.questUpdate = dt => { for (let i = anim.length - 1; i >= 0; i--) if (anim[i](dt) === false) anim.splice(i, 1); };
+  H.questApply = (k, d) => { const q = cur(); return !!(q && q.apply(k, d)); };
+  H.questTake = (i, by) => { const q = cur(); return !!(q && q.take && q.take(i, by)); };
+  /* la vraie sortie : null si elle s'ouvre ; sinon ce qu'il manque (et, si on tient la bonne pièce, l'action qui l'ouvre) */
+  H.questLock = e => { const q = cur(); return q ? q.lock(e) : null; };
+  H.questObjective = () => { const q = cur(); if (!q) return null; if (G.amMonster) return { t: q.monster }; return q.obj(); };
+  H.questCarnet = () => { const q = cur(); return q ? q.carnet() : []; };
+  H.questEsc = () => { const q = cur(); return q && q.esc; };
+  function progress() { const q = cur(); if (!q) return; G.progress = Math.min(4, q.prog() * 4); H.hud.carnetPing(); }
+
+  // =====================================================================================================================
+  // SANATORIUM : le plan d'évacuation déchiré, le trousseau du concierge
+  // =====================================================================================================================
+  const third = (w, z) => { const B = w.bounds0, s = (B.z1 - B.z0) / 3; return Math.max(0, Math.min(2, Math.floor((z - B.z0) / s))); };
+  const STRIP = ['nord', 'centre', 'sud'];
+  Q.sanatorium = {
+    monster: 'Ils cherchent le plan déchiré et le trousseau du concierge, dans ta morgue. Attrape-les avant qu\'ils sortent.',
+    esc: 'La grille grince derrière toi. Le froid du plateau. Dehors.',
+    init: () => ({ plan: [0, 0, 0], drawer: 0, open: false }),
+    reset(w) { const m = w.morgue; if (m) m.dr.position.z = 0; },
+    prog() { const q = G.OB.q; return (q.plan[0] + q.plan[1] + q.plan[2]) * 0.15 + (q.drawer ? 0.2 : 0) + (itemAt('trousseau') && itemAt('trousseau').by ? 0.15 : 0) + (q.open ? 0.2 : 0); },
+    setup(w, OB, take) { const B = w.bounds0, s3 = (B.z1 - B.z0) / 3, st = w.start;
+      // un morceau dans chaque tiers du bâtiment (jamais dans la morgue, jamais au pied de l'entrée)
+      for (let n = 0; n < 3; n++) { const a = B.z0 + s3 * n, b = a + s3, s = take(p => p.z > a + 2 && p.z < b - 2 && p.zone !== 'morgue' && p.zone !== 'hall' && Math.hypot(p.x - st.x, p.z - st.z) > 22, p => p.z > a && p.z < b); if (s) H.spawnItem({ id: 'qp' + n, kind: 'plan', n, x: s.x, y: s.y, z: s.z }); }
+      const m = w.morgue;
+      if (m) G.inters.push({ x: m.ix, z: m.iz, y: 0.85, r: 1.8, hold: 2.2, label: () => G.OB.q.drawer ? 'Tiroir 12 : ouvert' : 'Ouvrir le tiroir 12', can: () => !G.OB.q.drawer, run: () => H.doAct('qDrawer', { by: G.me.id }) });
+      else { const s = take(p => p.zone === 'morgue'); if (s) H.spawnItem({ id: 'qk', kind: 'trousseau', x: s.x, y: s.y, z: s.z }); OB.q.drawer = 1; } },
+    take(i, by) { if (i.kind !== 'plan') return false; const OB = G.OB, w = W(), q = OB.q; q.plan[i.n] = 1; i.taken = 'read'; i.mesh.visible = false; OB.known.plan = 1;
+      w.exits.forEach((e, k) => { if (third(w, e.fz) === i.n && k !== OB.exit) OB.checked[k] = 1; });
+      const n = q.plan[0] + q.plan[1] + q.plan[2], real = third(w, exitE().fz) === i.n; if (real && !OB.found) { OB.found = true; OB.foundBy = 'le plan d\'évacuation'; }
+      if (w.morgue && third(w, w.morgue.iz) === i.n) OB.known.trousseau = 1;
+      if (mine(by)) { H.AU.pick(); G.stats.notes++; H.hud.note('Plan d\'évacuation · morceau ' + n + ' sur 3', planText(i.n, real), planImg([i.n], true)); }
+      else H.subtitle(pname(by) + ' a trouvé un morceau du plan (' + n + '/3).' + (real ? ' La vraie sortie y est entourée !' : ''), 3.5);
+      progress(); return true; },
+    apply(k, d) { const OB = G.OB, w = W(), q = OB.q, m = w.morgue;
+      if (k === 'qDrawer') { if (q.drawer) return true; q.drawer = 1; OB.known.trousseau = 1;
+        if (m) { const p = m.kpos; H.spawnItem({ id: 'qk', kind: 'trousseau', x: p.x, y: p.y, z: p.z, rot: m.ry }); tween(1.3, k2 => { m.dr.position.z = 0.82 * ease(k2); }); H.AU.drag({ x: m.ix, y: 0.8, z: m.iz }, 1.1); H.AU.metal({ x: m.ix, y: 0.8, z: m.iz }, 0.35); if (host()) H.makeNoise(m.ix, m.iz, 26); }
+        H.subtitle(mine(d.by) ? 'Le tiroir glisse en hurlant sur ses rails. Sous le drap, une main serre encore un trousseau de clés.' : pname(d.by) + ' a ouvert le tiroir de la morgue.', 4.5); progress(); return true; }
+      if (k === 'qUnlock') { if (q.open) return true; used(G.items.find(x => x.id === d.item)); q.open = true; OB.found = true; const e = exitE(); H.AU.click({ x: e.x, y: 1.1, z: e.z }, 500); setTimeout(() => H.AU.metal({ x: e.x, y: 1.1, z: e.z }, 0.9), 450); if (host()) H.makeNoise(e.x, e.z, 22);
+        H.subtitle(mine(d.by) ? 'La quatrième clé tourne. Le cadenas saute : SORTEZ !' : pname(d.by) + ' a ouvert la sortie : ' + e.where + ' !', 4); progress(); return true; }
+      return false; },
+    lock(e) { const q = G.OB.q; if (q.open) return null; const t = holding('trousseau');
+      if (t) return { label: 'Ouvrir le cadenas (trousseau)', act: 'qUnlock', d: { item: t.id, by: G.me.id } };
+      return { label: 'Vraie sortie : cadenassée', msg: 'C\'est la bonne : l\'air froid du dehors passe dessous. Mais une grille cadenassée la ferme. Il faut le trousseau du concierge.', clue: 'cadenas' }; },
+    obj() { const OB = G.OB, w = W(), q = OB.q, e = exitE(), K = OB.known, m = w.morgue, p = q.plan[0] + q.plan[1] + q.plan[2];
+      if (q.open) return { t: 'C\'est ouvert : ' + e.where + '. Sortez tous !', at: e };
+      if (holding('trousseau')) return OB.found ? { t: 'Tu as le trousseau : ouvre la vraie sortie, ' + e.where + '.', at: e } : { t: 'Tu as le trousseau. Reste la vraie sortie : finis le plan (' + p + '/3) ou essaie les issues.', at: null };
+      const kp = itemAt('trousseau'), plan = OB.found ? 'Sortie : ' + e.where : 'Plan d\'évacuation : ' + p + '/3 morceaux';
+      let trou, dest = null;
+      if (!q.drawer) { trou = K.trousseau ? 'trousseau : tiroir 12, morgue' : K.cadenas ? 'trouve le trousseau du concierge' : 'les issues sont cadenassées'; if (K.trousseau && m) dest = { x: m.ix, z: m.iz }; }
+      else if (kp && kp.by) trou = kp.by.name + ' a le trousseau';
+      else { trou = 'trousseau : dans la morgue'; if (kp) dest = kp; }
+      if (!dest && OB.found) dest = e;
+      return { t: plan + ' · ' + trou + '.', at: dest }; },
+    carnet() { const OB = G.OB, q = OB.q, K = OB.known, e = exitE(), p = q.plan[0] + q.plan[1] + q.plan[2], L = [];
+      L.push(['Plan d\'évacuation', p ? p + ' morceau' + (p > 1 ? 'x' : '') + ' sur 3 (touche le plan pour l\'agrandir). ' + (OB.found ? 'Entourée au feutre rouge : ' + e.where + '.' : 'Les issues barrées au feutre sont murées.') : 'Déchiré en trois. Chaque morceau montre une partie du bâtiment, et les issues que l\'infirmière a barrées.', false, p ? planImg([0, 1, 2].filter(n => q.plan[n])) : null]);
+      if (K.cadenas || K.trousseau || q.drawer) L.push(['Trousseau du concierge', q.open ? 'Le cadenas a sauté. La sortie est ouverte.' : q.drawer ? 'Dans le tiroir 12 de la morgue. ' + ((itemAt('trousseau') || {}).by ? (itemAt('trousseau').by.name + ' l\'a.') : 'Quelqu\'un doit le prendre.') : K.trousseau ? 'Tiroir 12 de la morgue. Là où il dort.' : 'La vraie sortie est cadenassée. Le concierge avait les clés de tout.', false]);
+      return L; }
+  };
+  function planText(n, real) { const w = W(), e = exitE(), mg = w.morgue && third(w, w.morgue.iz) === n;
+    return 'La partie ' + STRIP[n] + ' du bâtiment, au feutre rouge par-dessus le plan imprimé. ' + (real ? 'Une issue est entourée trois fois : ' + e.where + '. « ICI » écrit à côté.' : 'Toutes les issues de cette partie sont barrées : murées.') + (mg ? '\nUne salle au fond : MORGUE. Quelqu\'un a ajouté : « tiroir 12 ».' : ''); }
+  /* le plan : dessiné une fois par partie (salles, couloirs d'évacuation en vert, issues), puis le feutre rouge de l'infirmière
+     sur les morceaux trouvés ; bords déchirés ; renvoie une image */
+  let planBase = null, planKey = '', planCache = {};
+  function planImg(strips, single) { const w = W(); if (!w || !w.rooms || !w.bounds0) return null; const key = G.seed + ':' + strips.join('') + (single ? 's' : '');
+    if (planKey !== G.seed + '') { planKey = G.seed + ''; planCache = {}; planBase = null; } if (planCache[key]) return planCache[key];
+    const B = w.bounds0, S = 4.4, pad = 26, top = 56, PW = Math.round((B.x1 - B.x0) * S), PH = Math.round((B.z1 - B.z0) * S), CW = PW + pad * 2, CH = PH + pad * 2 + top;
+    const X = x => pad + (x - B.x0) * S, Z = z => top + pad + (z - B.z0) * S, r3 = PH / 3;
+    if (!planBase) { const c = document.createElement('canvas'); c.width = CW; c.height = CH; const x = c.getContext('2d'); let sd = G.seed >>> 0; const rnd = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296;
+      x.fillStyle = '#ebe4d1'; x.fillRect(0, 0, CW, CH); for (let i = 0; i < 2600; i++) { x.fillStyle = 'rgba(90,70,40,' + (rnd() * 0.07) + ')'; x.fillRect(rnd() * CW, rnd() * CH, 1 + rnd() * 2, 1 + rnd() * 2); }
+      x.fillStyle = '#1f8a4c'; x.fillRect(0, 0, CW, 40); x.fillStyle = '#f2efe4'; x.font = '800 22px "Archivo Narrow", "IBM Plex Mono", sans-serif'; x.textBaseline = 'middle'; x.fillText('PLAN D\'ÉVACUATION', pad, 21); x.font = '600 14px "IBM Plex Mono", monospace'; x.fillText('SANATORIUM DES MÉLÈZES · REZ-DE-CHAUSSÉE · 1974', pad + 250, 22);
+      // couloirs (chemins d'évacuation, vert pâle), salles, contour
+      x.fillStyle = '#cfe2c4'; for (const c2 of w.cors || []) x.fillRect(X(c2.x0), Z(c2.z0), (c2.x1 - c2.x0) * S, (c2.z1 - c2.z0) * S);
+      x.lineWidth = 1.6; x.strokeStyle = '#34322c'; for (const rm of w.rooms) { x.fillStyle = rm.type === 'morgue' ? '#ddd4c2' : '#f4efe2'; x.fillRect(X(rm.x0), Z(rm.z0), (rm.x1 - rm.x0) * S, (rm.z1 - rm.z0) * S); x.strokeRect(X(rm.x0), Z(rm.z0), (rm.x1 - rm.x0) * S, (rm.z1 - rm.z0) * S); }
+      x.lineWidth = 3.2; x.strokeRect(X(B.x0), Z(B.z0), PW, PH);
+      const NAMES = { morgue: 'MORGUE', hall: 'HALL', pharmacie: 'PHARMACIE', bloc: 'BLOC', chapelle: 'CHAPELLE', cuisine: 'CUISINE', refectoire: 'RÉFECTOIRE', dortoir: 'DORTOIR', lingerie: 'LINGERIE', chaufferie: 'CHAUFFERIE', formation: 'FORMATION', isolement: 'ISOLEMENT', bureau: 'BUREAU', pediatrie: 'PÉDIATRIE', sdb: 'BAINS' };
+      x.textAlign = 'center'; for (const rm of w.rooms) { const n = NAMES[rm.type]; if (!n || (rm.x1 - rm.x0) * S < 44) continue; x.font = (rm.type === 'morgue' ? '800 ' : '600 ') + Math.max(9, Math.min(13, (rm.x1 - rm.x0) * S / 8)) + 'px "IBM Plex Mono", monospace'; x.fillStyle = rm.type === 'morgue' ? '#1c1a16' : '#5b574c'; x.fillText(n, X(rm.cx), Z(rm.cz)); }
+      // les issues : pictogramme vert (bonhomme qui court) ; flèches d'évacuation le long des couloirs
+      for (const e of w.exits) { const ex = X(e.fx), ez = Z(e.fz); x.fillStyle = '#1f8a4c'; x.fillRect(ex - 8, ez - 8, 16, 16); x.strokeStyle = '#f2efe4'; x.lineWidth = 1.6; x.beginPath(); x.arc(ex + 1.5, ez - 4.2, 1.6, 0, 7); x.moveTo(ex + 0.5, ez - 2); x.lineTo(ex - 1, ez + 2); x.lineTo(ex - 4, ez + 5); x.moveTo(ex - 1, ez + 2); x.lineTo(ex + 2, ez + 4); x.lineTo(ex + 3, ez + 7); x.moveTo(ex - 4, ez - 0.5); x.lineTo(ex + 0.5, ez - 2); x.lineTo(ex + 4, ez + 0.5); x.stroke(); }
+      x.fillStyle = 'rgba(31,138,76,.55)'; for (const c2 of w.cors || []) { const L = Math.max(c2.x1 - c2.x0, c2.z1 - c2.z0), hz = c2.x1 - c2.x0 > c2.z1 - c2.z0; for (let t = 6; t < L - 4; t += 14) { const px = hz ? X(c2.x0 + t) : X((c2.x0 + c2.x1) / 2), pz = hz ? Z((c2.z0 + c2.z1) / 2) : Z(c2.z0 + t); x.beginPath(); if (hz) { x.moveTo(px - 4, pz - 3); x.lineTo(px + 4, pz); x.lineTo(px - 4, pz + 3); } else { x.moveTo(px - 3, pz - 4); x.lineTo(px, pz + 4); x.lineTo(px + 3, pz - 4); } x.fill(); } }
+      // vous êtes ici (imprimé)
+      const st = w.start; x.fillStyle = '#c8202a'; x.beginPath(); x.arc(X(st.x), Z(st.z), 5, 0, 7); x.fill(); x.font = '700 11px "IBM Plex Mono", monospace'; x.fillText('VOUS ÊTES ICI', X(st.x), Z(st.z) - 11);
+      // légende
+      x.textAlign = 'left'; x.font = '600 11px "IBM Plex Mono", monospace'; x.fillStyle = '#1f8a4c'; x.fillRect(CW - 236, 48, 12, 12); x.fillStyle = '#34322c'; x.fillText('Issue de secours', CW - 218, 58);
+      planBase = c; }
+    // assemblage : les tiers trouvés, bords déchirés, le feutre rouge par-dessus
+    const out = document.createElement('canvas'), y0s = single ? Math.max(0, Math.round(top + pad + r3 * strips[0] - 34)) : 0, y1s = single ? Math.min(CH, Math.round(top + pad + r3 * (strips[0] + 1) + 34)) : CH;
+    out.width = CW; out.height = y1s - y0s; const o = out.getContext('2d'); o.translate(0, -y0s);
+    let sd = (G.seed ^ 0x9e37) >>> 0; const rnd = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296; const edges = [0, 1, 2, 3].map(k => { const yb = k === 0 ? 0 : k === 3 ? CH : top + pad + r3 * k, P = []; for (let xx = 0; xx <= CW; xx += 14) P.push([xx, yb + (k === 0 || k === 3 ? 0 : (rnd() - 0.5) * 16)]); return P; });
+    if (!single) { o.strokeStyle = 'rgba(60,50,30,.35)'; o.setLineDash([6, 6]); o.lineWidth = 1.5; o.strokeRect(1, 1, CW - 2, CH - 2); o.setLineDash([]); o.fillStyle = 'rgba(60,50,30,.35)'; o.font = '700 28px "IBM Plex Mono", monospace'; o.textAlign = 'center'; for (let k = 0; k < 3; k++) if (!strips.includes(k)) o.fillText('?', CW / 2, top + pad + r3 * (k + 0.5) + 10); }
+    for (const k of strips) { o.save(); o.beginPath(); const a = edges[k], b = edges[k + 1]; o.moveTo(a[0][0], a[0][1]); for (const p of a) o.lineTo(p[0], p[1]); for (let i = b.length - 1; i >= 0; i--) o.lineTo(b[i][0], b[i][1]); o.closePath();
+      o.shadowColor = 'rgba(0,0,0,.35)'; o.shadowBlur = 6; o.fillStyle = '#ebe4d1'; o.fill(); o.shadowBlur = 0; o.clip(); o.drawImage(planBase, 0, 0);
+      // le feutre de l'infirmière : une croix sur chaque issue murée de ce tiers, la vraie entourée
+      const OB = G.OB; o.strokeStyle = '#c0161b'; o.lineCap = 'round'; o.lineWidth = 3.2;
+      w.exits.forEach((e, i) => { if (third(w, e.fz) !== k) return; const ex = X(e.fx), ez = Z(e.fz), j = (rnd() - 0.5) * 3;
+        if (i === OB.exit) { for (let r = 0; r < 3; r++) { o.beginPath(); o.ellipse(ex + j, ez, 17 + r * 2.5, 14 + r * 2, 0.2 * r, 0, 6.1); o.stroke(); } o.font = '700 italic 20px "Caveat", "Comic Sans MS", cursive'; o.fillStyle = '#c0161b'; o.textAlign = 'left'; o.fillText('ICI !', ex + 24, ez - 12); }
+        else { o.beginPath(); o.moveTo(ex - 11 + j, ez - 11); o.lineTo(ex + 11, ez + 11 + j); o.moveTo(ex + 11, ez - 11 - j); o.lineTo(ex - 11 - j, ez + 11); o.stroke(); } });
+      if (w.morgue && third(w, w.morgue.iz) === k) { const rm = w.rooms.find(r => r.lair) || { x0: w.morgue.ix - 3, x1: w.morgue.ix + 3, z1: w.morgue.iz + 2 }; o.font = '700 italic 18px "Caveat", "Comic Sans MS", cursive'; o.fillStyle = '#c0161b'; o.textAlign = 'center';
+        const tx = Math.max(60, Math.min(CW - 60, X((rm.x0 + rm.x1) / 2))), ty = Math.min(CH - 12, Z(rm.z1) + 20); o.fillText('tiroir 12', tx, ty); o.lineWidth = 2; o.beginPath(); o.moveTo(tx, ty - 15); o.lineTo(tx + 4, Z(rm.z1) - 4); o.stroke(); }
+      o.restore(); }
+    return (planCache[key] = out.toDataURL('image/jpeg', 0.86)); }
+  H.planImg = planImg;
+
+  // =====================================================================================================================
+  // HYPERMARCHÉ : les fusibles, le courant, les caméras du PC sécurité
+  // =====================================================================================================================
+  Q.hypermarche = {
+    monster: 'Sans courant, aucune issue ne s\'ouvre. S\'ils remettent les fusibles au tableau, tout le magasin le saura. Garde le local technique.',
+    esc: 'La porte claque derrière toi. Le parking désert. Dehors.',
+    init: () => ({ fus: 0, power: false, cctv: false }),
+    reset(w) { const t = w.inter.tgbt; if (t) t.set(0, false); const p = w.inter.pc; if (p) p.set(false); },
+    prog() { const q = G.OB.q; return q.fus * 0.2 + (q.power ? 0.35 : 0) + (G.OB.found ? 0.25 : 0); },
+    setup(w, OB, take) { const T = w.inter.tgbt, P = w.inter.pc, far = (p, o, d) => !o || Math.hypot(p.x - o.x, p.z - o.z) > d;
+      const s1 = take(p => far(p, T, 32) && far(p, P, 12) && p.z < -60, p => far(p, T, 24)); if (s1) H.spawnItem({ id: 'qf0', kind: 'fusible', x: s1.x, y: s1.y, z: s1.z });
+      const s2 = take(p => far(p, T, 32) && (!s1 || Math.hypot(p.x - s1.x, p.z - s1.z) > 55) && p.z > -56, p => far(p, T, 24)); if (s2) H.spawnItem({ id: 'qf1', kind: 'fusible', x: s2.x, y: s2.y, z: s2.z });
+      OB.known.tgbt = 1; if (!T) OB.q.power = true; /* tableau introuvable (pièce trop petite) : on ne bloque jamais une partie */
+      if (T) G.inters.push({ x: T.ix, z: T.iz, y: 1.2, r: 1.9, get hold() { return G.OB.q.fus >= 2 ? 3 : 1.6; },
+        label: () => { const q = G.OB.q; if (q.power) return 'Tableau général : sous tension'; if (holding('fusible') && q.fus < 2) return 'Remettre le fusible (' + (q.fus + 1) + '/2)'; if (q.fus >= 2) return 'Remettre le courant'; return 'Tableau général : il manque ' + (2 - q.fus) + ' fusible' + (q.fus ? '' : 's'); },
+        can: () => !G.OB.q.power, run: () => { const q = G.OB.q, f = holding('fusible'); if (f && q.fus < 2) H.doAct('qFuse', { item: f.id, by: G.me.id }); else if (q.fus >= 2) H.doAct('qPower', { by: G.me.id }); else H.subtitle('Le tableau général. Deux socles de fusibles vides : quelqu\'un les a retirés.', 3.5); } });
+      if (P) G.inters.push({ x: P.ix, z: P.iz, y: 1.0, r: 1.8, hold: 1.2, label: () => G.OB.q.power ? 'Regarder les caméras' : 'PC sécurité : écrans éteints',
+        run: () => { if (!G.OB.q.power) { H.subtitle('Les écrans sont morts. Pas de courant.', 2.5); if (!G.OB.known.pc) H.doAct('clue', { k: 'pc' }); return; } H.doAct('qCctv', { by: G.me.id }); } }); },
+    apply(k, d) { const OB = G.OB, w = W(), q = OB.q, T = w.inter.tgbt;
+      if (k === 'qFuse') { if (q.fus >= 2) return true; used(G.items.find(x => x.id === d.item)); q.fus++; if (T) { T.set(q.fus, false); H.AU.click({ x: T.x, y: 1.1, z: T.z }, 420); H.AU.metal({ x: T.x, y: 1.1, z: T.z }, 0.25); }
+        H.subtitle(mine(d.by) ? 'Le fusible s\'enfonce dans son socle.' + (q.fus < 2 ? ' Il en manque un.' : ' Le levier est libre.') : pname(d.by) + ' a remis un fusible (' + q.fus + '/2).', 3); progress(); return true; }
+      if (k === 'qPower') { if (q.power) return true; q.power = true; if (T) { T.set(2, true); H.AU.bang({ x: T.x, y: 1.4, z: T.z }, 1.2); H.AU.metal({ x: T.x, y: 1.4, z: T.z }, 0.7); if (host()) H.makeNoise(T.x, T.z, 85); }
+        if (w.onPower) w.onPower(true); if (w.inter.pc) w.inter.pc.set(true); const e = exitE(); setTimeout(() => { if (G.on) H.AU.click({ x: e.x, y: 1.2, z: e.z }, 900); }, 1600);
+        G.shake = 0.5; H.subtitle(mine(d.by) ? 'CLAC. Les néons claquent un à un. Le courant est revenu… partout. Lui aussi a entendu.' : pname(d.by) + ' a remis le courant. Les néons claquent un à un.', 5);
+        setTimeout(() => { if (!G.on || G.over) return; H.AU.static({ x: w.start.x, y: 4, z: w.start.z - 20 }, 2.4); H.subtitle('« Hyper Azur vous remercie de votre visite. Le magasin va fermer ses p… »', 4.5); }, 5200); progress(); return true; }
+      if (k === 'qCctv') { const first = !q.cctv; q.cctv = true; if (!OB.found) { OB.found = true; OB.foundBy = 'les caméras'; }
+        if (mine(d.by)) H.cctvShow(); else if (first) H.subtitle(pname(d.by) + ' a vu la sortie sur les caméras : ' + exitE().where + '.', 4.5); progress(); return true; }
+      return false; },
+    lock(e) { if (G.OB.q.power) return null; return { label: 'Vraie sortie : verrouillée (courant)', msg: 'C\'est la bonne : derrière, le parking. Mais tout le magasin est sur le verrouillage centralisé. Sans courant, elle ne s\'ouvrira pas.', clue: 'verrou' }; },
+    obj() { const OB = G.OB, w = W(), q = OB.q, e = exitE(), T = w.inter.tgbt, P = w.inter.pc;
+      if (q.power && OB.found) return { t: 'Le courant est revenu, la sortie est déverrouillée : ' + e.where + '. Foncez !', at: e };
+      if (q.power) return { t: 'Le courant est revenu. Au PC sécurité, les caméras montrent la seule issue qui donne dehors.', at: at(P) };
+      if (holding('fusible')) return { t: 'Tu portes un fusible : au tableau général, dans le local technique.', at: at(T) };
+      const fp = itemAt('fusible');
+      return { t: 'Remettez le courant : ' + q.fus + '/2 fusibles au tableau général (local technique).' + (OB.found ? ' Sortie : ' + e.where + '.' : ''), at: q.fus >= 2 ? at(T) : (fp && !fp.by && Math.hypot(fp.x - G.me.x, fp.z - G.me.z) < 14 ? fp : at(T)) }; },
+    carnet() { const OB = G.OB, q = OB.q, K = OB.known, e = exitE(), L = [];
+      L.push(['Le courant', q.power ? 'Revenu. Les issues sont déverrouillées : la vraie s\'ouvre.' : 'Tableau général, au local technique : ' + q.fus + ' fusible' + (q.fus > 1 ? 's' : '') + ' sur 2. ' + (K.verrou ? 'Sans courant, aucune issue ne s\'ouvre (verrouillage centralisé).' : 'Plus de courant, plus de portes automatiques.'), false]);
+      if (q.power || K.pc) L.push(['PC sécurité', q.cctv ? 'Les caméras montrent la sortie : ' + e.where + '.' : q.power ? 'Les écrans sont rallumés : les caméras couvrent toutes les issues.' : 'Écrans éteints. Il faut le courant.', false]);
+      return L; }
+  };
+  // ---------- caméras du PC sécurité : l'image de la vraie issue, quelques secondes ----------
+  const feedCam = new THREE.PerspectiveCamera(64, 16 / 9, 0.08, 220);
+  H.cctvShow = function () { const w = W(), e = exitE(); let ox = e.ox != null ? e.ox - e.x : -e.x, oz = e.oz != null ? e.oz - e.z : -e.z; const n = Math.hypot(ox, oz) || 1; ox /= n; oz /= n;
+    let d = 4.6; for (; d > 1.4; d -= 0.4) if (!w.blocked(e.x - ox * d, e.z - oz * d, 0.35)) break;
+    G.cctv = { end: performance.now() + 8500, x: e.x - ox * d, z: e.z - oz * d, tx: e.x + ox * 0.6, tz: e.z + oz * 0.6, n: 1 + ((G.seed + G.OB.exit * 7) % 12), where: e.where };
+    H.AU.static(null, 0.6); H.subtitle('Écran ' + G.cctv.n + ' : ' + e.where + '. La seule issue qui n\'est pas murée.', 5); };
+  H.cctvFeed = function (R) { const c = G.cctv; let el = document.getElementById('cctv');
+    if (!c || !G.on || G.me.dead || performance.now() > c.end) { if (el && el.classList.contains('on')) el.classList.remove('on'); if (c && performance.now() > c.end) G.cctv = null; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'cctv'; el.innerHTML = '<i></i><b>● REC</b><em></em><u></u>'; (document.getElementById('hud') || document.body).appendChild(el); }
+    const w0 = Math.round(Math.min(560, innerWidth * 0.62)), h0 = Math.round(w0 * 9 / 16), x0 = Math.round((innerWidth - w0) / 2), y0 = Math.round(Math.max(54, innerHeight * 0.14));
+    if (!el.classList.contains('on')) el.classList.add('on'); el.style.cssText = `left:${x0}px;top:${y0}px;width:${w0}px;height:${h0}px`;
+    el.querySelector('em').textContent = 'CAM ' + String(c.n).padStart(2, '0') + '  ' + new Date().toTimeString().slice(0, 8); el.querySelector('u').textContent = c.where.toUpperCase();
+    feedCam.aspect = w0 / h0; feedCam.updateProjectionMatrix(); feedCam.position.set(c.x, 2.9, c.z); feedCam.lookAt(c.tx, 1.0, c.tz); feedCam.updateMatrixWorld();
+    const hm = G.hemi, hi = hm.intensity, fog = G.scene.fog.density, sh = R.shadowMap.autoUpdate, fl = G.flash.intensity, vm = G.vm.visible;
+    hm.intensity = 15; G.scene.fog.density = Math.min(fog, 0.02); R.shadowMap.autoUpdate = false; G.flash.intensity = 0; G.vm.visible = false;
+    const H0 = innerHeight; R.setRenderTarget(null); R.setScissorTest(true); R.setScissor(x0, H0 - y0 - h0, w0, h0); R.setViewport(x0, H0 - y0 - h0, w0, h0); const ac = R.autoClear; R.autoClear = true; R.render(G.scene, feedCam); R.autoClear = ac;
+    R.setScissorTest(false); R.setViewport(0, 0, innerWidth, innerHeight);
+    hm.intensity = hi; G.scene.fog.density = fog; R.shadowMap.autoUpdate = sh; G.flash.intensity = fl; G.vm.visible = vm; };
+
+  // =====================================================================================================================
+  // FORÊT : le projecteur de la tour de guet, les clés de la voiture
+  // =====================================================================================================================
+  Q.foret = {
+    monster: 'S\'ils rallument le projecteur de la tour, il leur montrera le chemin. Et sans les clés de leur voiture, ils ne partiront pas.',
+    esc: 'Tu dévales la pente jusqu\'à la route. Le moteur tourne. Dehors.',
+    init: () => ({ bat: 0, cab: 0, on: false, open: false }),
+    reset(w) { const t = w.inter.tour; if (t) t.set(0, 0, false); },
+    prog() { const q = G.OB.q; return q.bat * 0.15 + q.cab * 0.15 + (q.on ? 0.25 : 0) + ((itemAt('clesv') || {}).by ? 0.15 : 0) + (q.open ? 0.2 : 0); },
+    setup(w, OB, take) { const T = w.inter.tour, st = w.start, ZB = ['lac', 'cabane1', 'cabane2', 'cabane3', 'épave'], ZC = ['chapelle', 'charbonnière', 'cabane1', 'cabane2', 'cabane3', 'épave', 'lac'];
+      const fT = p => !T || Math.hypot(p.x - T.x, p.z - T.z) > 55, out = p => p.zone !== 'camping' && p.zone !== 'tour';
+      const sb = take(p => ZB.includes(p.zone) && fT(p), p => out(p) && fT(p)); if (sb) { const it = H.spawnItem({ id: 'qb', kind: 'batterie', x: sb.x, y: sb.y, z: sb.z }); it.name = 'Batterie 12 V'; }
+      const sc = take(p => ZC.includes(p.zone) && fT(p) && (!sb || p.zone !== sb.zone), p => out(p) && (!sb || Math.hypot(p.x - sb.x, p.z - sb.z) > 40)); if (sc) H.spawnItem({ id: 'qc', kind: 'enrouleur', x: sc.x, y: sc.y, z: sc.z });
+      const sk = take(p => out(p) && Math.hypot(p.x - st.x, p.z - st.z) > 45 && (!sb || p.zone !== sb.zone) && (!sc || p.zone !== sc.zone), out); if (sk) H.spawnItem({ id: 'qv', kind: 'clesv', x: sk.x, y: sk.y, z: sk.z });
+      OB.known.tour = 1;
+      if (T) G.inters.push({ x: T.ix, z: T.iz, y: 1.1, r: 1.9, get hold() { const q = G.OB.q; return q.bat && q.cab ? 2.4 : 1.8; },
+        label: () => { const q = G.OB.q; if (q.on) return 'Projecteur allumé'; if (holding('batterie') && !q.bat) return 'Brancher la batterie'; if (holding('enrouleur') && !q.cab) return 'Monter le câble au projecteur'; if (q.bat && q.cab) return 'Allumer le projecteur'; return 'Projecteur : il manque ' + [!q.bat && 'la batterie', !q.cab && 'le câble'].filter(Boolean).join(' et '); },
+        can: () => !G.OB.q.on, run: () => { const q = G.OB.q, b = holding('batterie'), c = holding('enrouleur'); if (b && !q.bat) H.doAct('qTour', { what: 'bat', item: b.id, by: G.me.id }); else if (c && !q.cab) H.doAct('qTour', { what: 'cab', item: c.id, by: G.me.id }); else if (q.bat && q.cab) H.doAct('qTourOn', { by: G.me.id }); else H.subtitle('Le boîtier du projecteur. Plus de batterie, et le câble qui montait à la tour a été arraché.', 3.5); } }); },
+    apply(k, d) { const OB = G.OB, w = W(), q = OB.q, T = w.inter.tour;
+      if (k === 'qTour') { if (q[d.what]) return true; used(G.items.find(x => x.id === d.item)); q[d.what] = 1; if (T) { T.set(q.bat, q.cab, false); H.AU.click({ x: T.x, y: 1, z: T.z }, 500); if (d.what === 'cab') H.AU.cloth({ x: T.x, y: 4, z: T.z }, 0.8); }
+        H.subtitle(mine(d.by) ? (d.what === 'bat' ? 'La batterie est branchée.' : 'Le câble remonte le long du pied de la tour, jusqu\'au projecteur.') + (q.bat && q.cab ? ' Plus qu\'à l\'allumer.' : '') : pname(d.by) + (d.what === 'bat' ? ' a branché la batterie du projecteur.' : ' a remonté le câble du projecteur.'), 3.5); progress(); return true; }
+      if (k === 'qTourOn') { if (q.on) return true; q.on = true; if (!OB.found) { OB.found = true; OB.foundBy = 'le projecteur'; } const e = exitE();
+        if (T) { T.aim(e.x, e.z); H.AU.bang({ x: T.x, y: 9, z: T.z }, 0.9); H.AU.click({ x: T.x, y: 1, z: T.z }, 700); if (host()) H.makeNoise(T.x, T.z, 70); }
+        H.subtitle((mine(d.by) ? 'Le projecteur s\'allume au sommet de la tour. ' : pname(d.by) + ' a rallumé le projecteur. ') + 'Le faisceau balaie le brouillard… et se fige, pointé vers ' + e.where + '.', 5.5); progress(); return true; }
+      if (k === 'qCar') { if (q.open) return true; used(G.items.find(x => x.id === d.item)); q.open = true; OB.found = true; const e = exitE(), c = (e.kind === 'sentier' && w.carPos) || e; H.AU.horn({ x: c.x, y: 1, z: c.z }); setTimeout(() => { if (G.on && !G.over) G.genSnd = G.genSnd || H.AU.generator({ x: c.x, y: 0.8, z: c.z }); }, 900); if (host()) H.makeNoise(e.x, e.z, 45);
+        H.subtitle(mine(d.by) ? 'Le moteur tousse, cale… et repart. TOUT LE MONDE À LA VOITURE !' : pname(d.by) + ' a démarré la voiture : ' + e.where + '. Fonce !', 4.5); progress(); return true; }
+      return false; },
+    lock(e) { const q = G.OB.q; if (q.open) return null; const kk = holding('clesv');
+      if (kk) return { label: e.kind === 'sentier' ? 'Démarrer la voiture' : 'Descendre jusqu\'à la voiture', act: 'qCar', d: { item: kk.id, by: G.me.id } };
+      return { label: 'Le bon chemin (il faut les clés)', msg: e.kind === 'sentier' ? 'En bas du sentier, la voiture, phares allumés. Mais les clés… tombées en courant. Sans elles, elle ne repartira pas.' : 'Ça redescend vers la route du col, là où attend la voiture. Mais sans les clés, à quoi bon ? Elles sont tombées quelque part.', clue: 'cles' }; },
+    obj() { const OB = G.OB, w = W(), q = OB.q, e = exitE(), T = w.inter.tour;
+      if (q.open) return { t: 'La voiture tourne : ' + e.where + '. Tout le monde en bas !', at: e };
+      if (holding('clesv')) return OB.found ? { t: 'Tu as les clés : file à la voiture, ' + e.where + '.', at: e } : { t: 'Tu as les clés. Reste le bon chemin : le projecteur de la tour le montrera.', at: q.bat && q.cab ? at(T) : null };
+      const kp = itemAt('clesv'), keys = kp && kp.by ? kp.by.name + ' a les clés' : 'les clés de la voiture sont perdues';
+      if (holding('batterie') && !q.bat) return { t: 'Tu portes la batterie : au boîtier du projecteur, au pied de la tour de guet.', at: at(T) };
+      if (holding('enrouleur') && !q.cab) return { t: 'Tu portes le câble : au pied de la tour de guet.', at: at(T) };
+      if (q.on) return { t: 'Le faisceau pointe le chemin : ' + e.where + ' · ' + keys + '.', at: e };
+      return { t: 'Rallumez le projecteur de la tour (' + (q.bat + q.cab) + '/2 : batterie, câble) · ' + keys + '.', at: T && (q.bat + q.cab >= 2 || Math.hypot(G.me.x - T.x, G.me.z - T.z) > 30) ? at(T) : null }; },
+    carnet() { const OB = G.OB, q = OB.q, K = OB.known, e = exitE(), L = [];
+      L.push(['Le projecteur de la tour', q.on ? 'Allumé. Le faisceau pointe vers ' + e.where + '.' : 'Au sommet de la tour de guet. Il lui faut ' + [q.bat ? '✓ la batterie' : '✗ une batterie', q.cab ? '✓ le câble' : '✗ un câble (arraché)'].join(', ') + '. Son faisceau montrera le bon chemin.', false]);
+      const kp = itemAt('clesv'); L.push(['Les clés de la voiture', q.open ? 'La voiture tourne.' : kp && kp.by ? kp.by.name + ' les a.' : 'Tombées en courant, quelque part dans la forêt. ' + (K.cles ? 'Sans elles, impossible de repartir.' : ''), false]);
+      return L; }
+  };
+
+  // =====================================================================================================================
+  // DÉCORS : posés à la construction de la map (seuls les morceaux qui bougent restent à part)
+  // =====================================================================================================================
+  H.qProps = {};
+  const mat = (c, r, m, e) => new THREE.MeshStandardMaterial({ color: c, roughness: r == null ? 0.6 : r, metalness: m || 0, emissive: e || 0x000000 });
+  const cvTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const mesh = (g, m, x, y, z, rx, ry, rz) => { const o = new THREE.Mesh(g, m); o.position.set(x || 0, y || 0, z || 0); o.rotation.set(rx || 0, ry || 0, rz || 0); o.castShadow = true; o.receiveShadow = true; return o; };
+  let wm = null; const warnMat = () => wm || (wm = new THREE.MeshStandardMaterial({ map: cvTex(128, 112, (x) => { x.fillStyle = '#c9a01a'; x.beginPath(); x.moveTo(64, 6); x.lineTo(122, 106); x.lineTo(6, 106); x.closePath(); x.fill(); x.lineWidth = 7; x.strokeStyle = '#111'; x.stroke(); x.fillStyle = '#111'; x.beginPath(); x.moveTo(70, 34); x.lineTo(52, 72); x.lineTo(66, 72); x.lineTo(56, 98); x.lineTo(80, 62); x.lineTo(66, 62); x.lineTo(76, 34); x.closePath(); x.fill(); }), transparent: true, alphaTest: 0.5, roughness: 0.6 }));
+  // ---------- morgue : le tiroir 12 (le seul qui coulisse), un drap, une main ----------
+  H.qProps.morgue = function (K, P, s, lx, ly, dw, W) { const PM = P.PM, root = new THREE.Group(); root.position.set(s.cx, 0, s.cz); root.rotation.y = s.ry; K.root.add(root);
+    root.add(mesh(new THREE.BoxGeometry(dw, 0.56, 0.02), mat(0x040404, 1), lx, ly, 0.405)); // le creux, noir
+    const dr = new THREE.Group(); root.add(dr);
+    dr.add(mesh(new THREE.BoxGeometry(dw, 0.6, 0.03), PM.chrome, lx, ly, 0.42)); dr.add(mesh(new THREE.BoxGeometry(0.18, 0.03, 0.04), PM.iron, lx, ly + 0.18, 0.45));
+    const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.08), new THREE.MeshStandardMaterial({ map: cvTex(128, 80, (x) => { x.fillStyle = '#d9d2bc'; x.fillRect(0, 0, 128, 80); x.strokeStyle = '#3a352a'; x.lineWidth = 4; x.strokeRect(4, 4, 120, 72); x.fillStyle = '#1b1914'; x.font = '700 50px "IBM Plex Mono", monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('12', 64, 44); }), roughness: 0.85, emissive: 0x2a2618, emissiveIntensity: 0.12 }));
+    tag.position.set(lx, ly + 0.03, 0.437); dr.add(tag);
+    // le plateau (caché dans le casier tant que le tiroir est fermé) : drap, forme du corps, une main qui dépasse
+    dr.add(mesh(new THREE.BoxGeometry(dw - 0.04, 0.04, 0.84), PM.chrome, lx, ly - 0.24, 0.0));
+    const sh = new THREE.Mesh(P.drape(0.32, 0.74, 0.06, [[0, -0.22, 0.1, 0.13, 0.08], [0, 0.12, 0.12, 0.28, 0.1]]), PM.sheetB); sh.position.set(lx, ly - 0.2, 0.0); sh.castShadow = true; dr.add(sh);
+    const skin = mat(0x9c958a, 0.7); const hand = new THREE.Group(); hand.position.set(lx + 0.12, ly - 0.17, 0.1); hand.add(mesh(new THREE.BoxGeometry(0.075, 0.03, 0.1), skin)); for (let f = 0; f < 4; f++) hand.add(mesh(new THREE.CylinderGeometry(0.008, 0.007, 0.06, 5), skin, -0.03 + f * 0.02, 0, 0.075, Math.PI / 2 - 0.4, 0, 0)); dr.add(hand);
+    root.updateMatrixWorld(true); const wp = (x, y, z) => root.localToWorld(new V3(x, y, z));
+    const ip = wp(lx, 0, 1.75), kp = wp(lx + 0.1, ly - 0.15, 0.1 + 0.82 + 0.1);
+    W.morgue = { root, dr, ix: ip.x, iz: ip.z, kpos: { x: kp.x, y: kp.y, z: kp.z }, ry: s.ry }; };
+  // ---------- hypermarché : le tableau général (T.G.B.T.) ----------
+  H.qProps.tgbt = function (K, P, s, W) { const PM = P.PM, grey = mat(0x7a8086, 0.5, 0.45), dark = mat(0x1e2226, 0.7, 0.2), porc = mat(0xa9a293, 0.62), brass = mat(0x7a6232, 0.5, 0.7), copper = mat(0x6e4128, 0.55, 0.6), blk = mat(0x1a1a1a, 0.6), brk = mat(0x8e897d, 0.6);
+    P.at(s.cx, 0, s.cz, s.ry);
+    P.part(P.rbox(1.62, 2.02, 0.42, 0.02), grey, 0, 1.06, -0.02); P.part(P.bx(1.5, 1.86, 0.02), dark, 0, 1.06, 0.2);
+    for (const sx of [-1, 1]) { P.part(P.bx(0.03, 1.9, 0.78), grey, sx * 0.84, 1.06, 0.6); } // portes ouvertes à 90°
+    for (const y of [1.74, 1.52]) for (let i = 0; i < 11; i++) { P.part(P.bx(0.1, 0.16, 0.06), i % 4 === 3 ? brk : blk, -0.62 + i * 0.124, y, 0.23); P.part(P.bx(0.03, 0.05, 0.03), brk, -0.62 + i * 0.124, y + 0.02, 0.27); }
+    for (let i = 0; i < 3; i++) P.part(P.bx(1.3, 0.035, 0.02), copper, 0, 1.3 - i * 0.05, 0.225);
+    P.part(P.bx(0.56, 0.5, 0.06), porc, -0.3, 0.86, 0.23); for (const sx of [-0.13, 0.13]) for (const sy of [-0.15, 0.15]) P.part(P.bx(0.07, 0.05, 0.05), brass, -0.3 + sx, 0.86 + sy, 0.28);
+    P.part(P.bx(0.16, 0.24, 0.08), blk, 0.42, 0.9, 0.24); for (let i = 0; i < 3; i++) P.part(P.cyl(0.035, 0.035, 0.9, 8), mat(0x50555a, 0.6, 0.3), -0.5 + i * 0.5, 2.5, -0.05);
+    P.part(new THREE.PlaneGeometry(0.42, 0.09), new THREE.MeshStandardMaterial({ map: cvTex(256, 56, (x) => { x.fillStyle = '#e8e4d6'; x.fillRect(0, 0, 256, 56); x.fillStyle = '#16140f'; x.font = '700 34px "IBM Plex Mono", monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('T.G.B.T.', 128, 30); }), roughness: 0.6 }), 0, 1.96, 0.215);
+    { const wt = warnMat();
+      P.part(new THREE.PlaneGeometry(0.22, 0.19), wt, -0.856, 1.5, 0.6, 0, -Math.PI / 2, 0); P.part(new THREE.PlaneGeometry(0.22, 0.19), wt, 0.856, 1.5, 0.6, 0, Math.PI / 2, 0); }
+    // ce qui bouge : les deux fusibles, le levier, le voyant
+    const g = new THREE.Group(); g.position.set(s.cx, 0, s.cz); g.rotation.y = s.ry; K.root.add(g);
+    const fuses = [-0.43, -0.17].map(fx => { const f = new THREE.Group(); f.position.set(fx, 0.86, 0.29); f.add(mesh(new THREE.BoxGeometry(0.085, 0.2, 0.065), porc)); for (const sy of [-0.115, 0.115]) f.add(mesh(new THREE.BoxGeometry(0.03, 0.04, 0.012), brass, 0, sy, 0)); f.add(mesh(new THREE.BoxGeometry(0.087, 0.03, 0.067), mat(0xa82018, 0.5), 0, 0.03, 0)); g.add(f); return f; });
+    const piv = new THREE.Group(); piv.position.set(0.42, 0.9, 0.3); g.add(piv); piv.add(mesh(new THREE.BoxGeometry(0.035, 0.32, 0.035), mat(0x9aa0a6, 0.3, 0.8), 0, 0.16, 0)); piv.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 10), mat(0xb3191b, 0.45), 0, 0.33, 0, 0, 0, Math.PI / 2));
+    const lampM = new THREE.MeshStandardMaterial({ color: 0x220000, emissive: 0x550000, emissiveIntensity: 1, roughness: 0.3 }), lamp = mesh(new THREE.SphereGeometry(0.025, 10, 8), lampM, 0.42, 1.18, 0.25); g.add(lamp);
+    g.updateMatrixWorld(true); const ip = g.localToWorld(new V3(0, 0, 1.5)), cp = g.localToWorld(new V3(0, 0, 0.2));
+    const T = W.inter.tgbt = { g, x: cp.x, z: cp.z, ix: ip.x, iz: ip.z, fuses, piv, lampM,
+      set(n, on) { fuses.forEach((f, i) => { f.visible = i < n; }); piv.rotation.x = on ? -0.35 : 2.4; lampM.color.setHex(on ? 0x0a3a12 : 0x220000); lampM.emissive.setHex(on ? 0x38ff60 : 0x550000); lampM.emissiveIntensity = on ? 2.2 : 1; } };
+    T.set(0, false); };
+  // ---------- hypermarché : le PC sécurité (bureau, murs d'écrans, micro) ----------
+  H.qProps.pc = function (K, P, s, W) { const PM = P.PM, beige = mat(0xb9b2a2, 0.55), dk = mat(0x23252a, 0.5, 0.2), wood = PM.woodV || mat(0x6a5038, 0.6);
+    P.at(s.cx, 0, s.cz, s.ry);
+    P.part(P.rbox(2.4, 0.05, 0.8, 0.01), wood, 0, 0.75, 0); for (const sx of [-1.15, 1.15]) P.part(P.bx(0.05, 0.73, 0.76), dk, sx, 0.37, 0); P.part(P.bx(2.3, 0.4, 0.02), dk, 0, 0.5, -0.37);
+    P.part(P.bx(2.4, 0.03, 0.42), dk, 0, 1.18, -0.2); for (const sx of [-1.15, 1.15]) P.part(P.bx(0.04, 0.45, 0.04), dk, sx, 0.97, -0.38);
+    const scr = [], noise = cvTex(160, 120, (x, w, h) => { const d = x.createImageData(w, h); for (let i = 0; i < d.data.length; i += 4) { const v = 40 + Math.random() * 120; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); });
+    noise.wrapS = noise.wrapT = THREE.RepeatWrapping; noise.repeat.set(0.5, 0.5);
+    const offM = new THREE.MeshStandardMaterial({ color: 0x08090a, roughness: 0.15, metalness: 0.3 }), onM = new THREE.MeshBasicMaterial({ map: noise, color: 0x9fb0a4 });
+    const g = new THREE.Group(); g.position.set(s.cx, 0, s.cz); g.rotation.y = s.ry; K.root.add(g);
+    const labels = []; let k = 0;
+    for (const [y, z] of [[0.95, -0.2], [1.4, -0.22]]) for (let i = 0; i < 3; i++) { const x = -0.78 + i * 0.78; P.part(P.rbox(0.46, 0.38, 0.4, 0.03), beige, x, y, z); P.part(P.bx(0.36, 0.28, 0.02), dk, x, y + 0.01, z + 0.2);
+      const sm = mesh(new THREE.PlaneGeometry(0.33, 0.25), offM, x, y + 0.01, z + 0.212); g.add(sm); scr.push(sm);
+      const n = ++k, lab = new THREE.Mesh(new THREE.PlaneGeometry(0.33, 0.25), new THREE.MeshBasicMaterial({ map: cvTex(160, 120, (x2) => { x2.fillStyle = '#f4f4f0'; x2.font = '700 15px "IBM Plex Mono", monospace'; x2.fillText('CAM 0' + n, 8, 20); x2.fillText('●', 140, 20); x2.font = '600 12px "IBM Plex Mono", monospace'; x2.fillText('HYPER AZUR', 8, 112); }), transparent: true, depthWrite: false }));
+      lab.position.set(x, y + 0.01, z + 0.214); lab.visible = false; g.add(lab); labels.push(lab); }
+    P.part(P.rbox(0.55, 0.03, 0.18, 0.01), dk, 0, 0.785, 0.18); P.part(P.cyl(0.05, 0.07, 0.03, 10), dk, 0.65, 0.78, 0.15); P.part(P.tube([[0.65, 0.79, 0.15], [0.66, 0.95, 0.1], [0.6, 1.05, 0.2]], 0.008, 8, 5), mat(0x2a2a2a, 0.4, 0.6)); P.part(P.cyl(0.02, 0.025, 0.06, 8), dk, 0.6, 1.07, 0.22, 0.6, 0, 0);
+    P.part(P.cyl(0.04, 0.035, 0.1, 10), mat(0xe8e2d2, 0.4), -0.9, 0.82, 0.2); P.part(P.rbox(0.28, 0.02, 0.36, 0.005), mat(0x2b3a5a, 0.7), -0.45, 0.785, 0.15, 0, 0.2, 0);
+    P.chair(s.cx + Math.sin(s.ry) * 0.85, s.cz + Math.cos(s.ry) * 0.85, s.ry + Math.PI + 0.3, {});
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: H.TEX.halo, color: 0x8fb8ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.0 })); glow.scale.set(3.2, 2.0, 1); glow.position.set(0, 1.2, 0.5); g.add(glow);
+    g.updateMatrixWorld(true); const ip = g.localToWorld(new V3(0, 0, 1.25)), cp = g.localToWorld(new V3(0, 0, 0));
+    let on = false; W.ups.push(() => { if (on) { noise.offset.set(Math.random(), Math.random()); } });
+    W.inter.pc = { g, x: cp.x, z: cp.z, ix: ip.x, iz: ip.z, set(v) { on = v; for (const m of scr) m.material = v ? onM : offM; for (const l of labels) l.visible = v; glow.material.opacity = v ? 0.35 : 0; } }; };
+  // ---------- forêt : le boîtier au pied de la tour de guet, le projecteur au sommet, son faisceau ----------
+  H.qProps.tower = function (K, PK, t, W) { const PM = PK.PM, grey = mat(0x6d7270, 0.55, 0.35), green = mat(0x2e3b2c, 0.55, 0.35), dk = mat(0x161616, 0.5, 0.3);
+    const bx = t.x - 2.7, bz = t.z - 0.4;
+    PK.at(bx, 0, bz, -Math.PI / 2); PK.part(PK.bx(0.12, 1.5, 0.12), PM.woodG, 0, 0.75, -0.08); PK.part(PK.rbox(0.5, 0.6, 0.22, 0.02), grey, 0, 1.2, 0.04); PK.part(PK.bx(0.5, 0.58, 0.02), grey, 0.33, 1.2, 0.3, 0, -1.2, 0); PK.part(PK.bx(0.42, 0.5, 0.01), dk, 0, 1.2, 0.156);
+    PK.part(PK.bx(0.6, 0.04, 0.34), PM.woodG, 0, 0.42, 0.08); for (const sx of [-0.27, 0.27]) PK.part(PK.bx(0.04, 0.42, 0.04), PM.woodG, sx, 0.21, 0.2);
+    PK.part(PK.tube([[0, 1.5, -0.05], [0.3, 2.2, -0.6], [1.1, 4.0, -1.2]], 0.012, 10, 4), dk); // le bout du câble arraché, qui pend
+    PK.part(new THREE.PlaneGeometry(0.2, 0.17), warnMat(), 0, 1.38, 0.152); PK.part(PK.bx(0.3, 0.06, 0.02), mat(0xd9d2bc, 0.7), 0, 1.06, 0.152); // autocollant « danger », plaque « PROJECTEUR »
+    // ce qui bouge : la batterie posée, le câble remonté, le projecteur (pivot + tambour), son faisceau, la tache de lumière au sol
+    const g = new THREE.Group(); K.root.add(g);
+    const bat = new THREE.Group(); bat.position.set(bx - 0.08, 0.44, bz); bat.rotation.y = -Math.PI / 2; bat.add(mesh(new THREE.BoxGeometry(0.34, 0.22, 0.18), mat(0x161616, 0.5)));
+    for (const sx of [-0.11, 0.11]) bat.add(mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.04, 8), mat(sx < 0 ? 0xb3191b : 0x222222, 0.4), sx, 0.13, 0)); g.add(bat);
+    const cab = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(bx - 0.05, 1.2, bz), new V3(t.x - 1.75, 1.6, t.z - 1.3), new V3(t.x - 1.7, 5, t.z - 1.6), new V3(t.x - 1.62, 9.1, t.z - 1.62), new V3(t.x + 0.9, 9.3, t.z - 1.2)]), 40, 0.022, 5), mat(0xd86a14, 0.55)); g.add(cab);
+    const reel = new THREE.Group(); reel.position.set(bx - 0.5, 0.2, bz + 0.5); for (const sz of [-0.12, 0.12]) reel.add(mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 16), mat(0xd86a14, 0.5), 0, 0, sz, Math.PI / 2)); reel.add(mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.24, 14), mat(0xb0520c, 0.6), 0, 0, 0, Math.PI / 2)); g.add(reel);
+    const px = t.x + 1.1, pz = t.z - 1.1, py = 9.16, yaw = new THREE.Group(); yaw.position.set(px, py, pz); g.add(yaw);
+    yaw.add(mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.12, 12), green)); for (const sx of [-0.36, 0.36]) yaw.add(mesh(new THREE.BoxGeometry(0.05, 0.5, 0.08), green, sx, 0.3, 0));
+    const pitch = new THREE.Group(); pitch.position.y = 0.52; yaw.add(pitch); pitch.add(mesh(new THREE.CylinderGeometry(0.3, 0.27, 0.55, 18), green, 0, 0, 0, Math.PI / 2)); pitch.add(mesh(new THREE.TorusGeometry(0.31, 0.03, 6, 18), dk, 0, 0, 0.28));
+    const lensM = new THREE.MeshStandardMaterial({ color: 0x2a2c2e, roughness: 0.1, metalness: 0.2, emissive: 0x000000 }); pitch.add(mesh(new THREE.CircleGeometry(0.28, 18), lensM, 0, 0, 0.281));
+    const lg = new THREE.Sprite(new THREE.SpriteMaterial({ map: H.TEX.halo, color: 0xfff0d0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false })); lg.scale.set(4.2, 4.2, 1); lg.position.set(0, 0, 0.42); pitch.add(lg);
+    /* le faisceau : un cône ouvert, sans brouillard (on le voit de loin au-dessus des cimes), plus fort au départ, la pluie qui passe dedans */
+    const cg = new THREE.ConeGeometry(1, 1, 24, 12, true); cg.translate(0, -0.5, 0);
+    const beamM = new THREE.ShaderMaterial({ uniforms: { uI: { value: 0 }, uT: { value: 0 }, uC: { value: new THREE.Color(0xfff1d8) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: 'varying float vL; varying vec3 vN; varying vec3 vP; void main(){ vL = -position.y; vec4 mv = modelViewMatrix*vec4(position,1.); vP = mv.xyz; vN = normalize(normalMatrix*normal); gl_Position = projectionMatrix*mv; }',
+      fragmentShader: 'uniform float uI, uT; uniform vec3 uC; varying float vL; varying vec3 vN; varying vec3 vP; void main(){ float e = abs(dot(normalize(vN), normalize(-vP))); float r = 0.82 + 0.18*sin(vL*160. - uT*9.) * sin(vL*37. + uT*2.3); float a = uI*pow(max(0.,1.-vL),0.85)*smoothstep(0.,0.015,vL)*(0.3+0.7*pow(e,1.3))*r; gl_FragColor = vec4(uC*a, 1.); }' });
+    const beam = new THREE.Mesh(cg, beamM); beam.renderOrder = 4; beam.frustumCulled = false; beam.visible = false; g.add(beam);
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshBasicMaterial({ map: H.TEX.halo, color: 0xffe6b8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); pool.rotation.x = -Math.PI / 2; pool.visible = false; g.add(pool);
+    let on = false, tx = 0, tz = 0, a0 = 0, sweep = 0; const lp = new V3(), dir = new V3(), Y = new V3(0, -1, 0);
+    const point = (yy, pp) => { yaw.rotation.y = yy; pitch.rotation.x = pp; yaw.updateMatrixWorld(true); pitch.localToWorld(lp.set(0, 0, 0.32)); };
+    W.ups.push((dt, tt) => { if (!on) return; sweep = Math.min(1, sweep + dt / 5.5); const d = Math.hypot(tx - px, tz - pz), aT = Math.atan2(tx - px, tz - pz), k = ease(sweep), aa = a0 + (aT - a0) * k + Math.sin(tt * 0.9) * 0.004 * k, pp = -0.3 - 0.1 * (1 - k); /* levé vers le ciel : on voit le faisceau au-dessus des cimes de presque partout, il pointe vers le bon chemin */
+      point(aa, pp); dir.set(Math.sin(aa) * Math.cos(pp), -Math.sin(pp), Math.cos(aa) * Math.cos(pp)).normalize(); const len = Math.max(70, d * (0.3 + 0.45 * k));
+      beam.position.copy(lp); beam.quaternion.setFromUnitVectors(Y, dir); beam.scale.set(len * 0.045, len, len * 0.045); if (beam.material.uniforms) { beam.material.uniforms.uI.value = 0.42; beam.material.uniforms.uT.value = tt; }
+      pool.visible = k > 0.98; if (pool.visible) { pool.material.opacity = Math.min(0.9, pool.material.opacity + dt * 0.6); pool.position.set(tx, 0.07, tz); pool.scale.setScalar(6.5); } });
+    W.inter.tour = { g, x: bx, z: bz, ix: bx - 1.25, iz: bz,
+      set(b, c, lit) { bat.visible = !!b; cab.visible = !!c; reel.visible = !!c; on = !!lit; beam.visible = on; lg.material.opacity = on ? 0.95 : 0; lensM.emissive.setHex(on ? 0xfff2d6 : 0x000000); lensM.emissiveIntensity = on ? 2.5 : 0; if (!on) { pool.visible = false; pool.material.opacity = 0; sweep = 0; point(Math.PI * 0.75, 0.05); } },
+      aim(x, z) { tx = x; tz = z; a0 = Math.atan2(x - px, z - pz) - 2.6; sweep = 0; this.set(1, 1, true); } };
+    W.inter.tour.set(0, 0, false); };
 })();
 
 /* Menus (le menu se lit à la lampe : ton doigt éclaire), salon en ligne, interface en partie */
@@ -6992,8 +7391,10 @@ H.NET = (function () {
   hud.flashWhite = function () { const f = $('#flashw'); if (!f) return; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); };
   hud.nv = function (on) { const n = $('#nvov'); if (n) n.classList.toggle('on', !!on); $('#gl').classList.toggle('nv', !!on); };
   hud.carnetPing = function () { const b = $('#carB em'); if (b) b.textContent = '•'; };
-  hud.note = function (title, text) { const n = $('#note'); n.innerHTML = `<div class="paper"><h4>${esc(title)}</h4><p>${esc(text).replace(/\n/g, '<br>')}</p><button>Ranger</button></div>`; n.classList.add('on'); n.querySelector('button').onclick = () => n.classList.remove('on'); };
-  hud.carnet = function () { const c = $('#carnet'); if (c.classList.contains('on')) { c.classList.remove('on'); return; } $('#carB em').textContent = ''; c.innerHTML = `<div class="paper"><h4>Carnet</h4>${H.carnet().map(([t, d, off]) => `<div class="${off ? 'off' : ''}"><b>${esc(t)}</b><p>${esc(d)}</p></div>`).join('')}<button>Fermer</button></div>`; c.classList.add('on'); c.querySelector('button').onclick = () => c.classList.remove('on'); };
+  /* une image (morceau du plan) : touchée, elle passe en plein écran ; touchée encore, elle revient */
+  const zoomable = el => el.querySelectorAll('img.plan').forEach(im => { im.onclick = e => { e.stopPropagation(); im.classList.toggle('big'); }; });
+  hud.note = function (title, text, img) { const n = $('#note'); n.innerHTML = `<div class="paper"><h4>${esc(title)}</h4>${img ? `<img class="plan" alt="" src="${img}">` : ''}<p>${esc(text).replace(/\n/g, '<br>')}</p><button>Ranger</button></div>`; n.classList.add('on'); zoomable(n); n.querySelector('button').onclick = () => n.classList.remove('on'); };
+  hud.carnet = function () { const c = $('#carnet'); if (c.classList.contains('on')) { c.classList.remove('on'); return; } $('#carB em').textContent = ''; c.innerHTML = `<div class="paper"><h4>Carnet</h4>${H.carnet().map(([t, d, off, img]) => `<div class="${off ? 'off' : ''}"><b>${esc(t)}</b><p>${esc(d)}</p>${img ? `<img class="plan" alt="" src="${img}">` : ''}</div>`).join('')}<button>Fermer</button></div>`; c.classList.add('on'); zoomable(c); c.querySelector('button').onclick = () => c.classList.remove('on'); };
   hud.keypad = function (done) { const k = $('#keypad'); let v = ''; const draw = () => { k.innerHTML = `<div class="pad"><div class="scr">${(v + '____').slice(0, 4)}</div>${[1, 2, 3, 4, 5, 6, 7, 8, 9, 'X', 0, 'OK'].map(n => `<button data-k="${n}">${n}</button>`).join('')}</div>`; k.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const n = b.dataset.k; H.AU.click(null, 1600); if (n === 'X') { k.classList.remove('on'); return; } if (n === 'OK') { k.classList.remove('on'); done(v); return; } if (v.length < 4) v += n; draw(); }); }; draw(); k.classList.add('on'); };
   hud.qte = function (label, dur, fn) { const q = $('#qte'); q.innerHTML = `<button>${esc(label)}</button>`; q.classList.add('on'); const b = q.querySelector('button'); let done = false; b.addEventListener('pointerdown', e => { e.preventDefault(); if (done) return; done = true; q.classList.remove('on'); fn(); }); setTimeout(() => { done = true; q.classList.remove('on'); }, dur * 1000); };
   hud.pause = function () { const p = $('#pause'); if (p.classList.contains('on')) { p.classList.remove('on'); return; } const o = H.objective(), d = G.W && G.W.def;
