@@ -1567,7 +1567,7 @@ H.AU = (function () {
       void main(){ float e = abs(dot(normalize(vN), normalize(-vP))); float a = uI*pow(max(0.,1.-vL),1.6)*smoothstep(0.,0.06,vL)*pow(e,1.6); a *= 0.7+0.6*n2(vec2(vL*7.-uT*0.35, atan(vP.y,vP.x)*3.+uT*0.1)); gl_FragColor = vec4(uC*a, 1.); }` }); };
   FX.resize = function () { if (!R) return; const s = R.getDrawingBufferSize(new THREE.Vector2()), w = s.x, h = s.y, q = H.SET.q === 'auto' ? (H.mobile ? 'equilibre' : 'beau') : H.SET.q;
     [rtS, rtH, rtQ1, rtQ2, rtE1, rtE2].forEach(r => r && r.dispose());
-    rtS = rt(w, h, { depthBuffer: true, samples: q === 'beau' ? 4 : q === 'equilibre' ? 2 : 0 }); rtH = rt(w / 2, h / 2); rtQ1 = rt(w / 4, h / 4); rtQ2 = rt(w / 4, h / 4); rtE1 = rt(w / 8, h / 8); rtE2 = rt(w / 8, h / 8);
+    rtS = rt(w, h, { depthBuffer: true, samples: H.hotGpu ? 0 : q === 'beau' ? 4 : q === 'equilibre' ? 2 : 0 }); rtH = rt(w / 2, h / 2); rtQ1 = rt(w / 4, h / 4); rtQ2 = rt(w / 4, h / 4); rtE1 = rt(w / 8, h / 8); rtE2 = rt(w / 8, h / 8);
     mFinal.uniforms.uRes.value.set(w, h); };
   function pass(mat, target) { quad.material = mat; R.setRenderTarget(target); R.render(qscene, qcam); }
   // le rendu de chaque image
@@ -3081,7 +3081,7 @@ H.AU = (function () {
 
   // ============================== LE SANATORIUM ==============================
   // types : petites pièces, moyennes, grandes ; certains sont rares (le rituel, les électrochocs…)
-  H.sanaTypes = { SMALL: ['chambre', 'chambre', 'chambre', 'sdb', 'bureau', 'pharmacie', 'lingerie', 'isolement', 'isolement', 'rituel', 'pediatrie', 'electro'], MED: ['dortoir', 'bloc', 'soins', 'formation', 'archives', 'cuisine', 'pediatrie', 'rituel', 'chaufferie', 'electro'], BIG: ['refectoire', 'chapelle', 'jeux', 'dortoir', 'buanderie'] };
+  H.sanaTypes = { SMALL: ['chambre', 'chambre', 'sdb', 'bureau', 'pharmacie', 'lingerie', 'isolement', 'rituel', 'pediatrie', 'electro', 'chambre', 'isolement'], MED: ['dortoir', 'bloc', 'soins', 'formation', 'archives', 'cuisine', 'pediatrie', 'rituel', 'chaufferie', 'electro'], BIG: ['refectoire', 'chapelle', 'jeux', 'dortoir', 'buanderie'] };
   H.sanaNames = { chambre: 'une chambre', sdb: 'les bains', bureau: 'un bureau', pharmacie: 'la pharmacie', lingerie: 'la lingerie', isolement: 'la chambre d\'isolement', dortoir: 'un dortoir', bloc: 'le bloc opératoire', soins: 'la salle de soins', formation: 'la salle de formation', archives: 'les archives', refectoire: 'le réfectoire', chapelle: 'la chapelle', jeux: 'la salle de jeux', morgue: 'la morgue', hall: 'le hall',
     rituel: 'une pièce aux bougies', pediatrie: 'la chambre des enfants', electro: 'la salle des électrochocs', cuisine: 'les cuisines', chaufferie: 'la chaufferie', buanderie: 'la buanderie' };
   // les pièces rares le restent : au-delà du quota, la pièce redevient une chambre, un bureau ou des bains
@@ -4560,7 +4560,8 @@ H.AU = (function () {
       ['Mot de l\'infirmière', 'J\'ai arraché le plan d\'évacuation du hall. Trois morceaux, cachés loin les uns des autres, pour qu\'il ne les trouve pas tous.\nSur chaque morceau, j\'ai barré au feutre les issues murées.']
     ], noteClues: { 5: 'trousseau', 6: 'plan' },
     build(K) { const { W, M, R, add, boxG, solid, circ, hide, sp, halo, sign } = K; HMAX.n = 0;
-      const B = { x0: -104, z0: -72, x1: 104, z1: 72 }; W.walk.push(B);
+      /* resserré (136 × 96 m au lieu de 208 × 144) : moins de couloirs vides, chaque aile a ses pièces */
+      const B = { x0: -68, z0: -48, x1: 68, z1: 48 }; W.walk.push(B);
       const L = building(K, B, { cw: 3.2, min: 6, max: 15, h: 3.3, wall: M.hosp, ceil: M.ceilT, floor: M.lino, floorTile: 2.4, neon: 0xd8f0e0, realLights: 6 });
       W.groundSurf = () => 'concrete';
       // hall d'entrée : la pièce au sud la plus proche du centre
@@ -4572,16 +4573,18 @@ H.AU = (function () {
       const far = L.rooms.slice().sort((a, b) => Math.hypot(b.cx - W.start.x, b.cz - W.start.z) - Math.hypot(a.cx - W.start.x, a.cz - W.start.z)); far[0].type = 'morgue'; far[0].lair = true;
       W.lair = { x: far[0].cx, z: far[0].cz };
       // sorties : de toutes sortes (porte de secours, porte de service, brèche, fenêtre, trappe, échelle), tirées à chaque partie, avant les meubles qui leur laissent la place
-      hall.noExit = true; const exC = H.chooseExits(K, [L], { start: W.start, n: 9, minD: 24, caps: { porte: 2 + (R() < 0.5 ? 1 : 0), room: 3, trappe: 2, echelle: 1 + (R() < 0.5 ? 1 : 0) }, roomKinds: ['service', 'breche', 'fenetre'] });
+      hall.noExit = true; const exC = H.chooseExits(K, [L], { start: W.start, n: 8, minD: 18, caps: { porte: 2 + (R() < 0.5 ? 1 : 0), room: 3, trappe: 2, echelle: 1 + (R() < 0.5 ? 1 : 0) }, roomKinds: ['service', 'breche', 'fenetre'] });
       // les pièces : chacune son usage, ses meubles, son désordre (voir rooms.js)
       const TY = H.sanaTypes, PK = H.propKit(K); HMAX.max = 72; W.manq = [];
-      for (const rm of L.rooms) { if (!rm.type) rm.type = rm.A < 55 ? TY.SMALL[(R() * TY.SMALL.length) | 0] : rm.A < 130 ? TY.MED[(R() * TY.MED.length) | 0] : TY.BIG[(R() * TY.BIG.length) | 0]; H.furnishSana(K, rm, PK, HMAX, 3.3); }
+      /* types tirés comme des cartes, par taille de pièce : chaque usage revient le moins possible */
+      const deck = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } let k = 0; return () => a[k++ % a.length]; }, dS = deck(TY.SMALL), dM = deck(TY.MED), dB = deck(TY.BIG);
+      for (const rm of L.rooms) { R(); if (!rm.type) rm.type = rm.A < 55 ? dS() : rm.A < 130 ? dM() : dB(); H.furnishSana(K, rm, PK, HMAX, 3.3); }
       H.dressCorridors(K, L.cors, PK, 3.3, 'sana', L.rooms); H.doorFrames(K, L.rooms, PK, 3.3);
       W.exits = []; { const XK = H.exitKit(K, PK, { theme: 'sana', h: 3.3, B, wall: M.hosp });
         for (const e of exC) { e.theme = 'sana'; const p = e.kind === 'porte' ? exitDoor(K, e, 3.3) : XK[e.kind](e), info = H.exitInfo('sana', e.kind, R);
           W.exits.push(Object.assign(info, { x: p.x, z: p.z, iy: p.iy, ir: p.ir, ox: p.ox, oz: p.oz, oyaw: p.oyaw, gap: !!p.gap, fx: e.x, fz: e.z, where: whereX(B, e, e.rm, nearRoom(L.rooms, e.x, e.z)) })); }
         L.placeWindows(q => exC.some(e => e.ws === q)); }
-      K.ground(B.x0 - 60, B.z0 - 60, B.x1 + 60, B.z1 + 60, M.soilG, 6, -0.02); K.treeRing(0, 0, 145, 115, 0, 110, 20); H.scatter(K, B, 'in', 3.3);
+      K.ground(B.x0 - 60, B.z0 - 60, B.x1 + 60, B.z1 + 60, M.soilG, 6, -0.02); K.treeRing(0, 0, 108, 80, 0, 110, 20); H.scatter(K, B, 'in', 3.3);
       // dehors : la façade du sanatorium (trois étages d'enduit, fenêtres hautes condamnées, corniches, acrotère), allée de gravier, herbes ; ouverte aux sorties
       { const RD = K.RD, X0 = B.x0 - 0.5, X1 = B.x1 + 0.5, Z0 = B.z0 - 0.5, Z1 = B.z1 + 0.5, HT = 11.4, PKs = PK, gl = PK.PM.glassX, fr = PK.PM.frameP, bd = PK.PM.woodG, EX = new Map(), push = (m, g) => { let l = EX.get(m); if (!l) EX.set(m, l = []); l.push(g); };
         PK.merged(() => { for (const side of ['s', 'n', 'w', 'e']) { const alongX = side === 's' || side === 'n', a0 = alongX ? X0 : Z0, a1 = alongX ? X1 : Z1, c = side === 's' ? Z1 : side === 'n' ? Z0 : side === 'w' ? X0 : X1, out = side === 's' || side === 'e' ? 1 : -1, ry = side === 's' ? 0 : side === 'n' ? Math.PI : side === 'e' ? Math.PI / 2 : -Math.PI / 2;
@@ -4734,13 +4737,14 @@ H.AU = (function () {
       ['Carnet du garde (suite)', 'Le projecteur de la tour de guet marche sur batterie : boîtier au pied de la tour, câble jusqu\'en haut. Allumé, il éclaire le seul sentier qui redescend au col.\nQuelqu\'un a arraché le câble.']
     ], noteClues: { 5: 'tour' },
     build(K) { const { W, M, R, V3, add, boxG, solid, circ, hide, sp, halo, sign, wall, house, tree } = K; HMAX.n = 0;
-      const S = 200; W.walk.push({ x0: -S, z0: -S, x1: S, z1: S }); K.ground(-S - 40, -S - 40, S + 40, S + 40, M.soilF, 5, 0); const redRock = M.rockR; redRock.side = THREE.DoubleSide; // l'Esterel : rhyolite rouge
+      /* 272 m de côté au lieu de 400 : les mêmes lieux, plus proches les uns des autres ; moins de marche dans le vide */
+      const S = 136; W.walk.push({ x0: -S, z0: -S, x1: S, z1: S }); K.ground(-S - 40, -S - 40, S + 40, S + 40, M.soilF, 5, 0); const redRock = M.rockR; redRock.side = THREE.DoubleSide; // l'Esterel : rhyolite rouge
       W.groundSurf = () => 'dirt';
       // lieux : clairières reliées par des sentiers
-      const POI = [{ k: 'camping', x: 0, z: 0, r: 22 }, { k: 'lac', x: -95, z: -55, r: 26 }, { k: 'cabane1', x: 95, z: -80, r: 12 }, { k: 'cabane2', x: -105, z: 95, r: 12 }, { k: 'cabane3', x: 120, z: 80, r: 12 }, { k: 'tour', x: 25, z: -135, r: 10 }, { k: 'chapelle', x: -40, z: 135, r: 12 }, { k: 'charbon', x: 150, z: -15, r: 9 }, { k: 'ravin', x: -155, z: -150, r: 12 }, { k: 'epave', x: 55, z: 110, r: 8 }];
+      const POI = [{ k: 'camping', x: 0, z: 0, r: 22 }, { k: 'lac', x: -95, z: -55, r: 26 }, { k: 'cabane1', x: 95, z: -80, r: 12 }, { k: 'cabane2', x: -105, z: 95, r: 12 }, { k: 'cabane3', x: 120, z: 80, r: 12 }, { k: 'tour', x: 25, z: -135, r: 10 }, { k: 'chapelle', x: -40, z: 135, r: 12 }, { k: 'charbon', x: 150, z: -15, r: 9 }, { k: 'ravin', x: -155, z: -150, r: 12 }, { k: 'epave', x: 55, z: 110, r: 8 }]; for (const p of POI) { if (p.k === 'camping') continue; p.x = Math.round(p.x * 0.68); p.z = Math.round(p.z * 0.68); }
       // sorties : tirées à chaque partie au pied des falaises (jamais deux fois les mêmes endroits) ; sentiers balisés, faille, galerie de mine, échelons, buse sous la piste
       const EXC = []; { const sides = ['n', 'e', 's', 'w']; for (let g = 0; g < 900 && EXC.length < 8; g++) { const sd = sides[(R() * 4) | 0], t = -S + 30 + R() * (2 * S - 60), e = sd === 'n' ? { x: t, z: -S + 4, side: sd } : sd === 's' ? { x: t, z: S - 4, side: sd } : sd === 'w' ? { x: -S + 4, z: t, side: sd } : { x: S - 4, z: t, side: sd };
-          if (EXC.some(q => Math.hypot(q.x - e.x, q.z - e.z) < (g < 500 ? 70 : 45)) || POI.some(p => Math.hypot(p.x - e.x, p.z - e.z) < p.r + 16)) continue; EXC.push(e); }
+          if (EXC.some(q => Math.hypot(q.x - e.x, q.z - e.z) < (g < 500 ? 50 : 32)) || POI.some(p => Math.hypot(p.x - e.x, p.z - e.z) < p.r + 16)) continue; EXC.push(e); }
         const kinds = ['sentier', 'sentier', 'sentier', 'faille', 'mine', 'echelons', 'buse', ['sentier', 'faille', 'mine', 'buse'][(R() * 4) | 0]]; for (let i = kinds.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; } EXC.forEach((e, i) => { e.kind = kinds[i]; }); }
       // bord : falaises de rhyolite tout autour ; un col s'ouvre là où un sentier balisé quitte le massif (le chemin continue dans le brouillard, de gros blocs cachent les bords)
       { const GAP = 4.2;
@@ -5536,7 +5540,11 @@ H.NET = (function () {
 
   H.boot3D = function () {
     R = new THREE.WebGLRenderer({ antialias: !H.mobile, powerPreference: 'high-performance' });
-    R.setPixelRatio(Math.min(devicePixelRatio, H.mobile ? 1.4 : 2)); R.setSize(innerWidth, innerHeight);
+    /* Samsung (puces Exynos : Mali, Xclipse) et autres puces Mali/PowerVR : l'image intermédiaire en couleurs flottantes multi-échantillonnée
+       est très coûteuse en mémoire sur ces puces (c'est elle qui les fait chauffer). Sur elles : pas de multi-échantillonnage, un peu moins de pixels. */
+    { let gpu = ''; try { const gl = R.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } catch (e) { }
+      H.gpu = String(gpu || '?'); H.hotGpu = H.mobile && (/mali|xclipse|powervr|samsung/i.test(H.gpu) || /SM-[A-Z]|Samsung/i.test(navigator.userAgent)); }
+    R.setPixelRatio(Math.min(devicePixelRatio, H.mobile ? (H.hotGpu ? 1.2 : 1.4) : 2)); R.setSize(innerWidth, innerHeight);
     R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15;
     R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
     // qualité et luminosité réglables (téléphones plus anciens : « Fluide »)
@@ -5626,7 +5634,7 @@ H.NET = (function () {
     G.monNet = { x: G.mon.x, z: G.mon.z, yaw: 0, mode: 'dormant', spd: 0 };
     G.amMonster = me.role === 'monster';
     if (G.amMonster) { G.mon.mode = 'wander'; G.mon.timer = 0; me.x = G.mon.x; me.z = G.mon.z; me.yaw = -Math.PI / 2; me.cd = 0; }
-    H.setupObjectives(); H.setupScares();
+    H.setupObjectives(); H.setupScares(); if (H.lurkersSetup) H.lurkersSetup();
     G.vm.visible = !G.amMonster; G.flash.intensity = G.amMonster ? 0 : 30; me.fl = !G.amMonster;
     G.menu = false; G.jump = 0; G.nv = false; if (G.jsL) G.jsL.visible = false; phantom.visible = false; cam.rotation.z = 0; G.lampHS = 0; G.lampCut = 0; G.lf = null; G.subl = 0; G.sublT = 0; G.phCeil = null; phantom.rotation.z = 0; G.manqTold = G.veuveTold = false; if (H.resetPowers) H.resetPowers(); G.stalk = null; G.monSnap = 0; G.dead = false; G.spect = null; G.subQ = []; if (H.director) H.director.reset();
     G.netT = 0; G.monT = 0; G.W.bellT = 0; G.W.swingT = 0; G.stats = { start: performance.now(), scares: 0, notes: 0 };
@@ -5663,7 +5671,7 @@ H.NET = (function () {
     drawMonster(dt);
     // autres joueurs
     for (const id in G.players) { const p = G.players[id]; if (p.local || p.role === 'monster') continue; if (p.gone) { if (p.body) p.body.visible = false; if (p.light) p.light.visible = false; continue; } drawRemote(p, dt); }
-    H.updateObjectives(dt); if (H.director) H.director.tick(dt); H.updateScares(dt); if (G.st) H.updateStory(dt); H.updateTalents(dt); if (H.updatePowers) H.updatePowers(dt); W.update(dt, G.t); if (W.deco) W.deco.update(dt, G.t, cam, G.me && G.me.fl && !G.amMonster);
+    H.updateObjectives(dt); if (H.director) H.director.tick(dt); H.updateScares(dt); if (H.lurkersTick && !(H.director && H.director.off)) H.lurkersTick(dt); if (G.st) H.updateStory(dt); H.updateTalents(dt); if (H.updatePowers) H.updatePowers(dt); W.update(dt, G.t); if (W.deco) W.deco.update(dt, G.t, cam, G.me && G.me.fl && !G.amMonster);
     // lumière ambiante selon l'endroit (galerie : noir complet)
     const z = W.zone(cam.position.x, cam.position.z), dark = z ? z.dark : 0, nv = G.nv;
     hemi.intensity = nv ? 2.6 : G.amMonster ? 1.3 : 0.6 * (1 - dark * 0.95); moon.intensity = nv ? 0.6 : 0.42 * (1 - dark);
@@ -7210,6 +7218,46 @@ H.NET = (function () {
     return S; };
 })();
 
+/* Les rôdeurs : en plus du monstre, des silhouettes qui errent sur chaque map (une poupée au sanatorium, des mannequins
+   à l'hypermarché, des grands au bois, une veuve au village…). Ils ne tuent pas : ils trahissent.
+   - Ils errent. S'ils te repèrent, ils s'approchent sans bruit et s'arrêtent à quelques mètres, à te fixer.
+   - Éclaire-les à la lampe : ils hurlent et fuient (ça fait du bruit, mais pas autant).
+   - Laisse-les te fixer dans le noir, ou tourne-leur le dos trop longtemps : ils hurlent ton nom, et le monstre accourt.
+   Chaque joueur a les siens (ils ne sont pas synchronisés) ; seul le bruit qu'ils font passe par le réseau. */
+(function () {
+  const G = H.G, V3 = THREE.Vector3;
+  const KINDS = { sanatorium: ['poupee', 'communiante'], hypermarche: ['mannequin', 'grand'], foret: ['grand', 'communiante'], village: ['veuve', 'poupee'], carriere: ['grand', 'mannequin'], _: ['grand', 'poupee'] };
+  const COUNT = { foret: 3, village: 3, sanatorium: 2, hypermarche: 2, carriere: 2 };
+  let L = [];
+  const me = () => G.me, W = () => G.W;
+  const clear = () => { for (const l of L) G.scene.remove(l.b); L = []; };
+  H.lurkersSetup = function () { clear(); if (G.amMonster || !W() || !H.makeFigure) return; const ks = KINDS[G.map] || KINDS._, n = COUNT[G.map] || 2;
+    for (let i = 0; i < n; i++) { const b = H.makeFigure({ kind: ks[i % ks.length], seed: (G.seed + i * 977) | 0 }); b.visible = false; G.scene.add(b); L.push({ b, st: 'off', t: 25 + i * 30 + Math.random() * 40, x: 0, z: 0, tx: 0, tz: 0, lit: 0, stare: 0, cd: 0 }); } };
+  const looking = (x, y, z, tol) => { const c = G.cam, f = new V3(0, 0, -1).applyQuaternion(c.quaternion), v = new V3(x - c.position.x, y - c.position.y, z - c.position.z).normalize(); return f.dot(v) > tol; };
+  const place = l => { const m = me(); for (let k = 0; k < 60; k++) { const q = W().randomPoint(Math.random); if (!q) continue; const d = Math.hypot(q.x - m.x, q.z - m.z); if (d > 26 && d < 70) { l.x = q.x; l.z = q.z; return true; } } return false; };
+  const vanish = (l, wait) => { l.st = 'off'; l.b.visible = false; l.t = wait; };
+  function shriek(l, call) { const p = { x: l.x, y: 1.5, z: l.z }; H.AU.screech(p, call ? 1 : 0.7); if (call) { setTimeout(() => H.AU.whisper((me().name || '').toLowerCase() + '… ici… ici', p), 500); H.makeNoise(me().x, me().z, 70, 'rodeur'); H.subtitle('Il hurle. Ça résonne partout. Le monstre a entendu : il arrive.', 3.5); }
+    else { H.makeNoise(l.x, l.z, 30, 'rodeur'); H.subtitle('La lumière le fait hurler. Il s\'enfuit.', 2.5); }
+    G.shake = Math.max(G.shake || 0, call ? 0.7 : 0.4); H.vibe(80); }
+  H.lurkersTick = function (dt) { if (!L.length || !G.on || G.over) return; const m = me(); if (!m || m.dead || m.esc) { for (const l of L) l.b.visible = false; return; }
+    for (const l of L) { const b = l.b; l.cd -= dt;
+      if (l.st === 'off') { l.t -= dt; if (l.t <= 0 && G.time > 35 && !m.hid && Math.hypot(G.mon.x - m.x, G.mon.z - m.z) > 18) { if (place(l)) { l.st = 'wander'; l.tx = l.x; l.tz = l.z; b.visible = true; } else l.t = 5; } continue; }
+      const d = Math.hypot(l.x - m.x, l.z - m.z), seesMe = d < 22 && !m.hid && W().los(l.x, l.z, m.x, m.z), litOn = m.fl && !m.hid && d < 17 && looking(l.x, 1.3, l.z, 0.965) && W().los(m.x, m.z, l.x, l.z);
+      if (d > 80) { vanish(l, 10); continue; }
+      if (l.st === 'wander') { if (Math.hypot(l.tx - l.x, l.tz - l.z) < 1) { const q = W().randomPoint(Math.random); if (q && Math.hypot(q.x - l.x, q.z - l.z) < 40) { l.tx = q.x; l.tz = q.z; } }
+        step(l, l.tx, l.tz, 0.8 * dt); if (seesMe && l.cd <= 0) { l.st = 'stalk'; l.stare = 0; l.lit = 0; } }
+      else if (l.st === 'stalk') { if (!seesMe && d > 26) { l.st = 'wander'; continue; } if (d > 6.5) step(l, m.x, m.z, 1.5 * dt); else l.stare += dt * (m.fl ? 0.6 : 1);
+        if (litOn) l.lit += dt; else l.lit = Math.max(0, l.lit - dt * 0.5);
+        if (l.lit > 0.9) { shriek(l, false); vanish(l, 50 + Math.random() * 40); l.cd = 30; continue; }
+        if (l.stare > 5 || d < 2.2) { if (d < 2.2) { H.AU.stinger(1); G.shake = 1; } shriek(l, true); vanish(l, 70 + Math.random() * 50); l.cd = 40; continue; } }
+      b.position.set(l.x, Math.abs(Math.sin(G.t * 2.1 + l.x)) * 0.02, l.z); b.rotation.y = Math.atan2(m.x - l.x, m.z - l.z) * (l.st === 'stalk' ? 1 : 0) + (l.st === 'stalk' ? 0 : l.yaw || 0);
+      const hd = b.userData.head; if (hd) hd.rotation.y = l.st === 'stalk' ? Math.sin(G.t * 0.7) * 0.15 : 0;
+      b.visible = d < 40; } };
+  function step(l, tx, tz, s) { const dx = tx - l.x, dz = tz - l.z, d = Math.hypot(dx, dz); if (d < 0.05) return; const nx = l.x + dx / d * Math.min(s, d), nz = l.z + dz / d * Math.min(s, d);
+    if (W().blocked(nx, nz, 0.35)) { const q = W().randomPoint(Math.random); if (q) { l.tx = q.x; l.tz = q.z; } return; } l.x = nx; l.z = nz; l.yaw = Math.atan2(dx, dz); }
+  H.lurkersClear = clear; H.lurkersList = () => L;
+})();
+
 /* Menus (le menu se lit à la lampe : ton doigt éclaire), salon en ligne, interface en partie */
 (function () {
   const G = H.G, N = H.NET;
@@ -7528,7 +7576,8 @@ H.NET = (function () {
   hud.pause = function () { const p = $('#pause'); if (p.classList.contains('on')) { p.classList.remove('on'); return; } const o = H.objective(), d = G.W && G.W.def;
     p.innerHTML = `<div class="paper"><h4>Pause</h4><p class="muted">${esc(d ? d.full : '')} · ${G.mode === 'solo' ? 'la nuit continue, même en pause.' : 'la partie continue pour les autres.'}</p>${o ? `<p><b>Objectif :</b> ${esc(o.t)}</p>` : ''}
       <label>Volume <input type="range" min="0" max="1" step="0.05" value="${H.SET.vol}" id="pVol"></label><label>Luminosité <input type="range" min="0.6" max="1.8" step="0.05" value="${H.SET.lum || 1}" id="pLum"></label>
-      <p class="muted small">Joystick jusqu'au cercle jaune : courir · glisser à droite : regarder · « Agir » apparaît près des objets et des cachettes.</p><button id="pRes">Reprendre</button><button id="pQuit">Abandonner</button></div>`; p.classList.add('on');
+      <p class="muted small" style="opacity:.6">Puce graphique : ${esc(H.gpu || '?')}${H.hotGpu ? ' · réglage anti-chauffe' : ''}</p>
+      <p class="muted small">Le joystick apparaît sous ton pouce ; pousse jusqu'au cercle jaune : courir · glisser à droite : regarder · « Agir » apparaît près des objets et des cachettes.</p><button id="pRes">Reprendre</button><button id="pQuit">Abandonner</button></div>`; p.classList.add('on');
     $('#pVol').oninput = e => { H.SET.vol = +e.target.value; H.AU.setVol(H.SET.vol); H.saveSet(); }; $('#pLum').oninput = e => { H.SET.lum = +e.target.value; H.applyQuality(); H.saveSet(); };
     $('#pRes').onclick = () => p.classList.remove('on'); $('#pQuit').onclick = () => { p.classList.remove('on'); if (G.mode !== 'solo' && G.me && !G.amMonster) H.doAct('dead', { who: G.me.id }); H.endGame(); if (N.code) N.leave(); G.lobby = null; ui.title(); }; };
 })();
