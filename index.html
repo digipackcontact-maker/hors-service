@@ -6458,7 +6458,7 @@ H.NET = (function () {
   };
   // ---------- le metteur en scène de la peur ----------
   // des phases tirées au hasard : calme, montée, pic, répit, silence, panne. Jamais deux parties pareilles.
-  const PH = { calme: { d: [45, 85], gap: [38, 65], next: [['montee', 0.7], ['silence', 0.15], ['panne', 0.15]], ten: 0.08 },
+  const PH = { calme: { d: [40, 75], gap: [26, 46], next: [['montee', 0.7], ['silence', 0.15], ['panne', 0.15]], ten: 0.08 },
     montee: { d: [30, 55], gap: [15, 26], next: [['pic', 0.75], ['silence', 0.25]], ten: 0.4 },
     pic: { d: [18, 32], gap: [7, 13], next: [['repit', 1]], ten: 0.8 },
     repit: { d: [22, 40], gap: [999, 999], next: [['calme', 1]], ten: 0 },
